@@ -22,6 +22,10 @@ Every plugin is an independent process that talks to the Melon host and to the o
 | `water-usecomputer` | `#water-usecomputer` | Optional: multi-monitor screenshots and mouse or keyboard injection for computer use |
 | `water-usemobile` | `#water-usemobile` | Optional: Android screen capture and input injection over adb |
 
+## Install
+
+In Melon, install it from the plugin market, where the suite is listed as one card with an install-all button. The desktop builds on [melon](https://github.com/melon-work/melon/releases) ship with it already. The plugin packages are attached to this repository's [Releases](https://github.com/melon-work/water/releases).
+
 ## Requirements
 
 - A running Melon host. Take it from the desktop builds on [melon](https://github.com/melon-work/melon/releases), or from the standalone host builds on [melon-core](https://github.com/melon-work/melon-core).

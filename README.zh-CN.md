@@ -22,6 +22,10 @@ Water 是 [Melon Work](https://github.com/melon-work/melon) 的 AI 代理套件�
 | `water-usecomputer` | `#water-usecomputer` | 可选：电脑操控用的多显示器截图和鼠标键盘注入 |
 | `water-usemobile` | `#water-usemobile` | 可选：经 adb 的安卓设备截屏和输入注入 |
 
+## 安装
+
+在 Melon 的插件市场里安装，套件在市场里是一张卡片，带“全部安装”按钮。[melon](https://github.com/melon-work/melon/releases) 发布的桌面构建已经自带它。插件包挂在本仓库的 [Releases](https://github.com/melon-work/water/releases)。
+
 ## 环境要求
 
 - 一个正在运行的 Melon 宿主。可以取 [melon](https://github.com/melon-work/melon/releases) 发布的桌面构建，也可以取 [melon-core](https://github.com/melon-work/melon-core) 发布的单独宿主包。

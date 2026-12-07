@@ -507,7 +507,7 @@
       "methods": [
         "contextSection/render"
       ],
-      "description": "sections/ 扩展点可渲染段出站回调（任意运行中插件声明的段；声明式段贡献 未公开的设计文档 §3.3——替代逐插件硬编码 target）"
+      "description": "sections/ 扩展点可渲染段出站回调（任意运行中插件声明的段；声明式段贡献——替代逐插件硬编码 target）"
     }
   ],
   "config": {

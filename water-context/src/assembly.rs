@@ -123,17 +123,17 @@ pub fn parse_assembly(
     let has_preset = params.get("preset").map_or(false, |v| !v.is_null());
     let has_assembly = params.get("assembly").map_or(false, |v| !v.is_null());
     if has_preset && has_assembly {
-        return Err((ERR_CODE, "preset 与 assembly 二选一，同给拒绝（未公开的设计文档 §6 规则 6）".into()));
+        return Err((ERR_CODE, "preset 与 assembly 二选一，同给拒绝".into()));
     }
     if !has_preset && !has_assembly {
-        return Err((ERR_CODE, "assembly not specified：context/build 须显式携带 preset 或 assembly（未公开的设计文档 §4.3）".into()));
+        return Err((ERR_CODE, "assembly not specified：context/build 须显式携带 preset 或 assembly".into()));
     }
     if has_preset {
         let name = params["preset"].as_str().unwrap_or("");
         let entry = presets.get(name).ok_or_else(|| {
             let listed: Vec<String> = presets.keys().cloned().collect();
             let listed = if listed.is_empty() { "空".to_string() } else { listed.join(", ") };
-            (ERR_CODE, format!("未知 preset '{name}'（在册: {listed}——presets/ 贡献点装载，未公开的设计文档 §5）"))
+            (ERR_CODE, format!("未知 preset '{name}'（在册: {listed}——presets/ 贡献点装载）"))
         })?;
         let mut asm = entry.assembly.clone();
         if let Some(p) = params.get("params").and_then(|v| v.as_object()) {
@@ -153,7 +153,7 @@ pub fn parse_assembly(
 /// preset 自带的非法路径同样在此拒绝——装载期已跳过坏 preset，这里是兜底。
 fn validate_assembly(asm: &Assembly) -> Result<(), String> {
     crate::project_instructions::validate_instruction_files(&asm.sections.instruction_files)
-        .map_err(|e| format!("assembly.sections.instructionFiles {e}（未公开的设计文档 §4.2）"))
+        .map_err(|e| format!("assembly.sections.instructionFiles {e}"))
 }
 
 /// 内联段（§4.3 inlineSections——M2.5 第三步）：免注册的一次性内容段，调用方
@@ -188,7 +188,7 @@ pub fn parse_inline_sections(params: &Value) -> Result<Vec<InlineSection>, (i64,
         return Ok(Vec::new());
     };
     let Some(arr) = arr.as_array() else {
-        return Err((ERR_CODE, "inlineSections 须为数组（未公开的设计文档 §4.3）".into()));
+        return Err((ERR_CODE, "inlineSections 须为数组".into()));
     };
     let mut out = Vec::with_capacity(arr.len());
     for (i, item) in arr.iter().enumerate() {
@@ -196,7 +196,7 @@ pub fn parse_inline_sections(params: &Value) -> Result<Vec<InlineSection>, (i64,
             .map_err(|e| (ERR_CODE, format!("inlineSections[{i}] 结构非法（四字段 injection/cacheHint/cap/content）: {e}")))?;
         if s.injection == "body" {
             return Err((ERR_CODE, format!(
-                "inlineSections[{i}].injection 'body' 拒绝：body 区是 session:replay 原子段专属（未公开的设计文档 §6 规则 1——body 段 ≤1 且限 session:replay）")));
+                "inlineSections[{i}].injection 'body' 拒绝：body 区是 session:replay 原子段专属（body 段 ≤1 且限 session:replay）")));
         }
         if !matches!(s.injection.as_str(), "system" | "messages_head" | "messages_tail") {
             return Err((ERR_CODE, format!(
@@ -229,7 +229,7 @@ fn apply_params(
             let declared: Vec<&str> = tunables.iter().map(|t| t.name.as_str()).collect();
             let declared = if declared.is_empty() { "无".to_string() } else { declared.join(", ") };
             return Err(format!(
-                "tunables 未声明键 '{k}'（preset '{preset}' 声明槽位: {declared}——未公开的设计文档 §6 规则 5，M2.5 起 warn 忽略收紧为拒绝）"));
+                "tunables 未声明键 '{k}'（preset '{preset}' 声明槽位: {declared}）"));
         };
         let num = || -> Result<usize, String> {
             v.as_u64().map(|n| n as usize)
