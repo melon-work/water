@@ -24,7 +24,7 @@ Water 是 [Melon Work](https://github.com/melon-work/melon) 的 AI 代理套件�
 
 ## 环境要求
 
-- 一个正在运行的 Melon 宿主。它随 [melon](https://github.com/melon-work/melon/releases) 仓库发布的构建一起提供。
+- 一个正在运行的 Melon 宿主。可以取 [melon](https://github.com/melon-work/melon/releases) 发布的桌面构建，也可以取 [melon-core](https://github.com/melon-work/melon-core) 发布的单独宿主包。
 - Rust，使用较新的稳定版工具链。
 - 协议 SDK：把 [melon-rpc](https://github.com/melon-work/melon-rpc) 克隆到本仓库旁边。插件通过相对路径引用它。
 

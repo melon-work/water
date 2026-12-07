@@ -24,7 +24,7 @@ Every plugin is an independent process that talks to the Melon host and to the o
 
 ## Requirements
 
-- A running Melon host. It ships with the builds published on the [melon](https://github.com/melon-work/melon/releases) repository.
+- A running Melon host. Take it from the desktop builds on [melon](https://github.com/melon-work/melon/releases), or from the standalone host builds on [melon-core](https://github.com/melon-work/melon-core).
 - Rust, with a recent stable toolchain.
 - The protocol SDK: clone [melon-rpc](https://github.com/melon-work/melon-rpc) next to this repository. The plugins reference it by relative path.
 
