@@ -1,0 +1,42 @@
+[package]
+name = "water-usecomputer"
+version = "0.1.0"
+edition = "2021"
+description = "Melon Work external plugin: AI computer use — screen capture + input injection (#water-usecomputer)"
+
+[dependencies]
+melon-protocol = { path = "../../melon-rpc/rust/melon-protocol" }
+tokio = { version = "1", features = ["full"] }
+tokio-util = { version = "0.7", features = ["codec", "rt"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+futures = "0.3"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["fmt", "env-filter"] }
+# 截图编码/缩放（跨平台：Linux 构建也需——overlay/cache 纯逻辑测试依赖）
+image = { version = "0.25", default-features = false, features = ["jpeg", "png"] }
+base64 = "0.22"
+# 输入注入（crates.io 上游 0.6.x，勿用 git fork——设计 D16/§3.3）。
+# 双平台：Win=SendInput / Linux(X11)=XTEST（后端自动拉 x11rb+xkbcommon，
+# Linux 构建需系统包 libxkbcommon-dev + pkg-config，运行需 libxkbcommon0）
+enigo = "0.6"
+
+# ── Windows 专属（Linux 构建门控在外——crate 必须可无 Windows 编译）──
+[target.'cfg(windows)'.dependencies]
+# DXGI Desktop Duplication 采集 + GDI 兜底 + 多显示器几何 + DPI awareness
+windows = { version = "0.62", features = [
+    "Win32_Foundation",
+    "Win32_Graphics_Gdi",
+    "Win32_Graphics_Dxgi",
+    "Win32_Graphics_Dxgi_Common",
+    "Win32_Graphics_Direct3D",
+    "Win32_Graphics_Direct3D11",
+    "Win32_UI_HiDpi",
+] }
+
+# ── Linux(X11) 专属：采集走 x11rb（get_image+RandR，纯 Rust 直连 X socket，无 libX11 链接） ──
+[target.'cfg(target_os = "linux")'.dependencies]
+x11rb = "0.13"
+
+[dev-dependencies]
+tempfile = "3"

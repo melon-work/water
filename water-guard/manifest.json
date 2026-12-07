@@ -1,0 +1,432 @@
+{
+  "id": "#water-guard",
+  "name": "Water Guard",
+  "version": "0.1.0",
+  "description": "Permission engine, approval broker and audit trail for water",
+  "type": "plugin-stdio",
+  "start_order": 110,
+  "enabled": true,
+  "dependencies": [
+    "#core-config"
+  ],
+  "provides": {
+    "requests": [
+      {
+        "method": "guard/evaluate",
+        "description": "按工具风险、会话姿态和规则评估工具调用。",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "tool": {
+              "type": "string"
+            },
+            "args": {
+              "type": "object"
+            },
+            "risk": {
+              "type": "string",
+              "enum": [
+                "a",
+                "b",
+                "c"
+              ]
+            },
+            "posture": {
+              "type": "string",
+              "enum": [
+                "ask",
+                "agent",
+                "editAll",
+                "fullAccess"
+              ]
+            },
+            "rootPath": {
+              "type": "string"
+            },
+            "sessionId": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "toolCallId": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "tool",
+            "risk",
+            "posture",
+            "rootPath"
+          ]
+        }
+      },
+      {
+        "method": "guard/resolve",
+        "description": "对挂起审批作出终态决议。",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "approvalId": {
+              "type": "string",
+              "minLength": 1
+            },
+            "decision": {
+              "type": "string",
+              "enum": [
+                "allow",
+                "allowForSession",
+                "always",
+                "deny",
+                "cancelled"
+              ]
+            },
+            "by": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "approvalId",
+            "decision"
+          ]
+        }
+      },
+      {
+        "method": "guard/getResolution",
+        "description": "查询审批的最终决议。",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "approvalId": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "approvalId"
+          ]
+        }
+      },
+      {
+        "method": "guard/listPending",
+        "description": "按工作区或会话列出挂起审批。",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "rootPath": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "sessionId": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        }
+      },
+      {
+        "method": "guard/sessionEnded",
+        "description": "清理会话规则并取消其全部挂起审批。",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "sessionId": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "sessionId"
+          ]
+        }
+      },
+      {
+        "method": "guard/rules/list",
+        "description": "列出用户规则及指定项目规则。",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "rootPath": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      {
+        "method": "guard/rules/upsert",
+        "description": "新增或更新用户级工具审批规则。",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "rule": {
+              "type": "object",
+              "properties": {
+                "tool": {
+                  "type": "string"
+                },
+                "pattern": {
+                  "type": "string"
+                },
+                "decision": {
+                  "type": "string",
+                  "enum": [
+                    "allow",
+                    "prompt",
+                    "deny"
+                  ]
+                },
+                "justification": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "tool",
+                "pattern",
+                "decision"
+              ]
+            }
+          },
+          "required": [
+            "rule"
+          ]
+        }
+      },
+      {
+        "method": "guard/rules/delete",
+        "description": "按工具名与匹配模式删除用户规则。",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "tool": {
+              "type": "string"
+            },
+            "pattern": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "tool",
+            "pattern"
+          ]
+        }
+      },
+      {
+        "method": "guard/prompt",
+        "description": "机制降级时直接创建人工审批点。",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "tool": {
+              "type": "string",
+              "minLength": 1
+            },
+            "argsSummary": {
+              "type": "string"
+            },
+            "rootPath": {
+              "type": "string"
+            },
+            "sessionId": {
+              "type": "string"
+            },
+            "toolCallId": {
+              "type": "string"
+            },
+            "justification": {
+              "type": "string"
+            },
+            "risk": {
+              "type": "string",
+              "enum": [
+                "a",
+                "b",
+                "c"
+              ]
+            },
+            "posture": {
+              "type": "string",
+              "enum": [
+                "ask",
+                "agent",
+                "editAll",
+                "fullAccess"
+              ]
+            }
+          },
+          "required": [
+            "tool"
+          ]
+        }
+      }
+    ],
+    "notifications": [
+      {
+        "method": "initialized",
+        "direction": "inbound",
+        "description": "生命周期：插件初始化完成，可开始读取配置和恢复状态。",
+        "schema": {
+          "type": "object",
+          "properties": {}
+        }
+      },
+      {
+        "method": "guard/onApprovalResolved",
+        "direction": "outbound",
+        "description": "向审批等待方回投控制面决议。",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "approvalId": {
+              "type": "string",
+              "minLength": 1
+            },
+            "toolCallId": {
+              "type": "string",
+              "minLength": 1
+            },
+            "decision": {
+              "type": "string",
+              "enum": [
+                "allow",
+                "allowForSession",
+                "always",
+                "deny",
+                "cancelled"
+              ]
+            },
+            "by": {
+              "type": "string"
+            },
+            "reason": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "approvalId",
+            "toolCallId",
+            "decision",
+            "by",
+            "reason"
+          ]
+        }
+      },
+      {
+        "method": "water/onApprovalResolved",
+        "direction": "outbound",
+        "description": "会话审批已进入终态。",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "sessionId": {
+              "type": "string",
+              "minLength": 1
+            },
+            "approvalId": {
+              "type": "string",
+              "minLength": 1
+            },
+            "decision": {
+              "type": "string",
+              "enum": [
+                "allow",
+                "deny"
+              ]
+            },
+            "by": {
+              "type": "string"
+            },
+            "reason": {
+              "type": "string"
+            },
+            "ts": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "sessionId",
+            "approvalId",
+            "decision",
+            "by",
+            "reason",
+            "ts"
+          ]
+        }
+      }
+    ]
+  },
+  "requires": [
+    {
+      "target": "#core-config",
+      "methods": [
+        "config/get",
+        "config/set"
+      ],
+      "description": "用户层规则存储（private scope，不可用时降级空规则）"
+    },
+    {
+      "target": "#water-agent",
+      "methods": [
+        "guard/onApprovalResolved"
+      ],
+      "description": "审批结果定向通知"
+    },
+    {
+      "target": "#water-tools",
+      "methods": [
+        "guard/onApprovalResolved"
+      ],
+      "description": "审批决议定向回投等待方（evaluate 调用方；enforcement=deny 生效中，缺声明会被 -32003 静默挡）"
+    },
+    {
+      "target": "#water-session",
+      "methods": [
+        "session/publish"
+      ],
+      "description": "审批权威终态经会话订阅发布（未公开的设计文档 §7：QoS-0 Notification best-effort；仅 requires 不加 dependencies，防与 session→guard 反向成环）"
+    }
+  ],
+  "config": {
+    "executable": "./target/debug/water-guard",
+    "args": [],
+    "env": {}
+  },
+  "ui": {
+    "views": [
+      {
+        "id": "guard-rules",
+        "title": "守卫授权",
+        "icon": "🛡",
+        "component": "water/GuardRulesView.vue",
+        "singleton": true,
+        "closable": true,
+        "defaultTarget": "left",
+        "showHeader": true,
+        "headerActions": [
+          {
+            "id": "refresh",
+            "icon": "↻",
+            "tooltip": "刷新"
+          }
+        ]
+      }
+    ],
+    "leftIconBar": {
+      "top": [
+        {
+          "icon": "🛡",
+          "title": "守卫授权",
+          "action": "view:#water-guard/guard-rules",
+          "order": 47
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,312 @@
+{
+  "id": "#water-memory",
+  "name": "Water Memory",
+  "version": "0.1.0",
+  "description": "Water stateful knowledge: memory CRUD (user/feedback/project/reference) + keyword recall; memory_save tool injected via #water-tools",
+  "type": "plugin-stdio",
+  "start_order": 112,
+  "enabled": true,
+  "dependencies": [
+    "#water-tools"
+  ],
+  "provides": {
+    "requests": [
+      {
+        "method": "memory/recall",
+        "description": "返回用户级与项目级记忆索引行。",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "rootPath": {
+              "type": "string"
+            },
+            "texts": {
+              "type": "array",
+              "description": "兼容保留字段，不参与召回。"
+            }
+          }
+        }
+      },
+      {
+        "method": "memory/write",
+        "description": "创建或按类型与标题覆写记忆。",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "rootPath": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "type": {
+              "type": "string",
+              "enum": [
+                "user",
+                "feedback",
+                "project",
+                "reference"
+              ]
+            },
+            "title": {
+              "type": "string",
+              "minLength": 1
+            },
+            "content": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "title",
+            "content"
+          ]
+        }
+      },
+      {
+        "method": "memory/update",
+        "description": "按 ID 更新记忆标题或正文，二者至少提供一个。",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "minLength": 1
+            },
+            "title": {
+              "type": "string"
+            },
+            "content": {
+              "type": "string"
+            },
+            "rootPath": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "anyOf": [
+            {
+              "required": [
+                "title"
+              ]
+            },
+            {
+              "required": [
+                "content"
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "method": "memory/list",
+        "description": "列出用户级与项目级记忆。",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "rootPath": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      {
+        "method": "memory/delete",
+        "description": "按 ID 删除记忆。",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "minLength": 1
+            },
+            "rootPath": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "id"
+          ]
+        }
+      },
+      {
+        "method": "memory/executeTool",
+        "description": "执行 memory_save 工具回调。",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "const": "memory_save"
+            },
+            "args": {
+              "type": "object",
+              "properties": {
+                "title": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "content": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "type": {
+                  "type": "string",
+                  "enum": [
+                    "user",
+                    "feedback",
+                    "project",
+                    "reference"
+                  ]
+                }
+              },
+              "required": [
+                "title",
+                "content"
+              ]
+            },
+            "rootPath": {
+              "type": "string"
+            },
+            "sessionId": {
+              "type": "string"
+            },
+            "turnId": {
+              "type": "string"
+            },
+            "callId": {
+              "type": "string"
+            },
+            "posture": {
+              "type": "string",
+              "enum": [
+                "ask",
+                "agent",
+                "editAll",
+                "fullAccess"
+              ]
+            },
+            "model": {
+              "type": "string"
+            },
+            "subagent": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "name",
+            "args"
+          ]
+        }
+      },
+      {
+        "method": "contextSection/render",
+        "description": "渲染 memory:index 上下文段。",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "sectionId": {
+              "type": "string"
+            },
+            "sessionId": {
+              "type": "string"
+            },
+            "rootPath": {
+              "type": "string"
+            },
+            "agentTarget": {
+              "type": "string"
+            },
+            "fileOps": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "params": {
+              "type": "object"
+            }
+          }
+        }
+      }
+    ],
+    "notifications": [
+      {
+        "method": "initialized",
+        "direction": "inbound",
+        "description": "生命周期：插件初始化完成，可开始读取配置和恢复状态。",
+        "schema": {
+          "type": "object",
+          "properties": {}
+        }
+      }
+    ]
+  },
+  "requires": [
+  ],
+  "contributionDir": "./contributes",
+  "ui": {
+    "views": [
+      {
+        "id": "memory-panel",
+        "title": "Water 记忆",
+        "icon": "📒",
+        "component": "water/WaterMemoryView.vue",
+        "singleton": true,
+        "closable": true,
+        "defaultTarget": "left",
+        "showHeader": true,
+        "headerActions": [
+          {
+            "id": "new",
+            "icon": "＋",
+            "tooltip": "新增记忆"
+          },
+          {
+            "id": "refresh",
+            "icon": "↻",
+            "tooltip": "刷新"
+          }
+        ]
+      },
+      {
+        "id": "memory-detail",
+        "title": "记忆详情",
+        "component": "water/WaterMemoryDetailView.vue",
+        "singleton": false,
+        "closable": true,
+        "defaultTarget": "main",
+        "showHeader": true
+      },
+      {
+        "id": "memory-edit-dialog",
+        "title": "编辑记忆",
+        "component": "water/MemoryEditDialog.vue",
+        "singleton": true,
+        "closable": true,
+        "defaultTarget": "dialog",
+        "dialog": {
+          "width": "520px",
+          "closeOnOverlay": false
+        },
+        "showHeader": true
+      }
+    ],
+    "leftIconBar": {
+      "top": [
+        {
+          "icon": "📒",
+          "title": "Water 记忆",
+          "action": "view:#water-memory/memory-panel",
+          "order": 42
+        }
+      ]
+    }
+  },
+  "config": {
+    "executable": "./target/debug/water-memory",
+    "args": [],
+    "env": {}
+  }
+}

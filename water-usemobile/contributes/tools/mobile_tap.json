@@ -1,0 +1,38 @@
+{
+  "name": "mobile_tap",
+  "description": "点击目标手机最近一次截图输出图像像素坐标系内的 (x,y)（点击目标取色块几何中心而非文字）。工具内部按 scale 回映射为设备物理坐标；无最近截图或坐标超界（含横竖屏旋转后按陈旧坐标乱点）显式报错，须先 mobile_screenshot 重建立参照。执行成功后默认自动回传新截图（screenshotAfter：一次调用=动作+新图原子步）。锁屏/灭屏下注入静默无效——截图全黑先 mobile_key wakeup。serial 省略=会话绑定或唯一连接设备。",
+  "parametersSchema": {
+    "type": "object",
+    "properties": {
+      "x": {
+        "type": "integer",
+        "description": "X 坐标（目标手机最近一次 mobile_screenshot 输出图像的像素空间）"
+      },
+      "y": {
+        "type": "integer",
+        "description": "Y 坐标（同上）"
+      },
+      "serial": {
+        "type": "string",
+        "description": "目标设备 serial（省略=会话最近截图/动作的设备；首次使用前须先截图建立坐标参照）"
+      },
+      "screenshotAfter": {
+        "type": "boolean",
+        "description": "执行后自动回传新截图（默认 true）"
+      },
+      "delayMs": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 5000,
+        "description": "动作后等待 UI 稳定的延迟毫秒数（默认 0，上限 5000，供等启动/动画）"
+      }
+    },
+    "required": ["x", "y"],
+    "additionalProperties": false
+  },
+  "risk": {
+    "level": "c",
+    "refineable": true
+  },
+  "version": "0.1.0"
+}

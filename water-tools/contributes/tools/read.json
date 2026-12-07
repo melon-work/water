@@ -1,0 +1,22 @@
+{
+  "name": "read",
+  "description": "读取文件内容（UTF-8，大文件截断 50KB）。绝对路径任何时候可用（含无目录会话）；相对路径以会话目录为锚。",
+  "parametersSchema": {
+    "type": "object",
+    "properties": {
+      "path": {
+        "type": "string",
+        "description": "文件路径（绝对路径，或会话目录相对路径）"
+      }
+    },
+    "required": [
+      "path"
+    ]
+  },
+  "risk": {
+    "level": "a",
+    "refineable": true
+  },
+  "effect": "readOnly",
+  "version": "0.1.0"
+}

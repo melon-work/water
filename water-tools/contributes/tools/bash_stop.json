@@ -1,0 +1,21 @@
+{
+  "name": "bash_stop",
+  "description": "请求终止后台 bash 任务；成功回执表示 Stopping，实际退出后状态才收敛。kill 失败不置 done，可重试。",
+  "parametersSchema": {
+    "type": "object",
+    "properties": {
+      "jobId": {
+        "type": "string",
+        "description": "后台任务 id"
+      }
+    },
+    "required": [
+      "jobId"
+    ]
+  },
+  "risk": {
+    "level": "b",
+    "refineable": false
+  },
+  "version": "0.1.0"
+}

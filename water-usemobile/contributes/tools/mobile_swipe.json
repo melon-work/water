@@ -1,0 +1,52 @@
+{
+  "name": "mobile_swipe",
+  "description": "从 (fromX,fromY) 滑动到 (toX,toY)（目标手机最近一次截图输出图像的像素空间，内部回映射物理坐标）。长按=短距离+长 durationMs；列表滚动=同 X 上下滑；非安全锁的 swipe-up 解锁可用本工具完成。无最近截图或坐标超界（含旋转失配）显式报错，须先 mobile_screenshot。执行成功后默认自动回传新截图。serial 省略=会话绑定或唯一连接设备。",
+  "parametersSchema": {
+    "type": "object",
+    "properties": {
+      "fromX": {
+        "type": "integer",
+        "description": "起点 X（最近一次截图像素空间）"
+      },
+      "fromY": {
+        "type": "integer",
+        "description": "起点 Y（同上）"
+      },
+      "toX": {
+        "type": "integer",
+        "description": "终点 X（同上）"
+      },
+      "toY": {
+        "type": "integer",
+        "description": "终点 Y（同上）"
+      },
+      "durationMs": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 10000,
+        "description": "滑动时长毫秒数（默认 300；长按=短距离+长时长如 1000）"
+      },
+      "serial": {
+        "type": "string",
+        "description": "目标设备 serial（省略=会话绑定或唯一连接设备）"
+      },
+      "screenshotAfter": {
+        "type": "boolean",
+        "description": "执行后自动回传新截图（默认 true）"
+      },
+      "delayMs": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 5000,
+        "description": "动作后等待 UI 稳定的延迟毫秒数（默认 0，上限 5000）"
+      }
+    },
+    "required": ["fromX", "fromY", "toX", "toY"],
+    "additionalProperties": false
+  },
+  "risk": {
+    "level": "c",
+    "refineable": true
+  },
+  "version": "0.1.0"
+}

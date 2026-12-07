@@ -1,0 +1,27 @@
+{
+  "name": "mobile_screenshot",
+  "description": "截取目标手机屏幕并回传图片（引用式，最长边缩至 ≤1920，默认 jpeg q85）。返回 content=元数据（serial/width/height/scale/format），images=[截图]。坐标契约：后续 mobile_tap/mobile_swipe 的坐标定义在本工具最近一次输出图像的像素空间（含坐标参照叠加，dims 不变）；scale=物理像素/图像像素，工具内部按它把坐标回映射为设备物理坐标——模型只管用图像像素坐标。overlay 默认开：每 100px 网格线 + 顶/左边缘坐标标注，用于对冲视觉模型的向心偏置。serial 省略=该会话最近一次截图/动作的设备（无绑定且恰一台连接设备时自动选中，多台报错请先 mobile_devices）。全黑图=FLAG_SECURE 禁截屏页或锁屏（合法输出），识别后先 mobile_key wakeup 再重截图。横竖屏旋转后旧坐标参照失效，须重新截图。目标设备 Android 7+。",
+  "parametersSchema": {
+    "type": "object",
+    "properties": {
+      "serial": {
+        "type": "string",
+        "description": "目标设备 serial（mobile_devices 中的 serial；省略=会话绑定或唯一连接设备）"
+      },
+      "format": {
+        "type": "string",
+        "enum": ["jpeg", "png"],
+        "description": "编码格式（默认 jpeg q85；png 无损）"
+      },
+      "overlay": {
+        "type": "boolean",
+        "description": "叠加坐标参照网格（默认 true；叠加不改变图像尺寸）"
+      }
+    }
+  },
+  "risk": {
+    "level": "b",
+    "refineable": true
+  },
+  "version": "0.1.0"
+}

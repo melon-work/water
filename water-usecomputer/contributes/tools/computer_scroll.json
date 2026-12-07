@@ -1,0 +1,45 @@
+{
+  "name": "computer_scroll",
+  "description": "滚动鼠标滚轮。dx/dy 为滚动量（正 dy=内容向下滚，正 dx=内容向右滚，单位约一行/格）。给出 x,y 则先移动到该点（目标显示器最近一次截图像素坐标系）再滚动，缺省在当前位置滚动。执行时重新枚举显示器几何，与截图时不一致显式报错；默认执行后自动回传新截图。",
+  "parametersSchema": {
+    "type": "object",
+    "properties": {
+      "dx": {
+        "type": "integer",
+        "description": "水平滚动量（正=内容向右滚，0=不滚）"
+      },
+      "dy": {
+        "type": "integer",
+        "description": "垂直滚动量（正=内容向下滚，0=不滚）"
+      },
+      "x": {
+        "type": "integer",
+        "description": "滚动位置 X（目标显示器最近一次截图像素空间；省略=当前鼠标位置）"
+      },
+      "y": {
+        "type": "integer",
+        "description": "滚动位置 Y（同上；x/y 须同时给出或同时省略）"
+      },
+      "display": {
+        "type": "integer",
+        "description": "目标显示器索引（省略=会话最近截图的显示器；给出 x/y 时必须有该显示器的截图上下文）"
+      },
+      "screenshotAfter": {
+        "type": "boolean",
+        "description": "执行后自动回传新截图（默认 true）"
+      },
+      "delayMs": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 5000,
+        "description": "动作后等待 UI 稳定的延迟毫秒数（默认 0，上限 5000）"
+      }
+    },
+    "required": ["dx", "dy"]
+  },
+  "risk": {
+    "level": "c",
+    "refineable": true
+  },
+  "version": "0.1.0"
+}

@@ -1,0 +1,36 @@
+{
+  "name": "memory_save",
+  "description": "保存长期记忆（用户偏好/反馈/项目惯例/参考资料）。仅在用户明确要求记住，或事实具有稳定跨会话价值时保存；project 类随项目仓库走，其余为用户级。写前查看 <memory> 索引；同主题沿用相同 type+title，read 旧正文后提交合并后的完整正文（upsert 整体覆写）。仓库已有/Git 可查、一次性命令输出、任务进度、临时排障不保存。",
+  "parametersSchema": {
+    "type": "object",
+    "properties": {
+      "type": {
+        "type": "string",
+        "enum": [
+          "user",
+          "feedback",
+          "project",
+          "reference"
+        ]
+      },
+      "title": {
+        "type": "string",
+        "description": "单行主题标题（用于索引识别与同题更新）"
+      },
+      "content": {
+        "type": "string",
+        "description": "记忆正文：保留必要事实、来源语境、专名/日期/数值等关键细节；不设目标字数，不压缩或机械拆分。内部换行保留，首尾空白自动去除。"
+      }
+    },
+    "required": [
+      "type",
+      "title",
+      "content"
+    ]
+  },
+  "risk": {
+    "level": "a",
+    "refineable": false
+  },
+  "version": "0.1.0"
+}

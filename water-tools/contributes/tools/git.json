@@ -1,0 +1,39 @@
+{
+  "name": "git",
+  "description": "git 子命令（status/diff/current_branch/commit/init）。repo 参数指定仓库根（缺省会话目录；无目录会话必须给绝对路径）；push/reset 等请用 bash。",
+  "parametersSchema": {
+    "type": "object",
+    "properties": {
+      "subcommand": {
+        "type": "string",
+        "enum": [
+          "status",
+          "diff",
+          "current_branch",
+          "commit",
+          "init"
+        ]
+      },
+      "path": {
+        "type": "string",
+        "description": "diff 限定文件（可选）"
+      },
+      "message": {
+        "type": "string",
+        "description": "commit 消息（commit 必填）"
+      },
+      "repo": {
+        "type": "string",
+        "description": "git 仓库根（可选；缺省会话目录；无目录会话必须给绝对路径）"
+      }
+    },
+    "required": [
+      "subcommand"
+    ]
+  },
+  "risk": {
+    "level": "b",
+    "refineable": true
+  },
+  "version": "0.1.0"
+}

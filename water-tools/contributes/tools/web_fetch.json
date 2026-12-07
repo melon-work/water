@@ -1,0 +1,22 @@
+{
+  "name": "web_fetch",
+  "description": "抓取网页/接口并转为纯文本（HTML 剥标签保留结构，text/json 原样；30KB 截断）。读文档、查 API 说明、拉取公开数据用。出站域名须在 egress.allow 白名单，否则审批。",
+  "parametersSchema": {
+    "type": "object",
+    "properties": {
+      "url": {
+        "type": "string",
+        "description": "目标 URL（http/https）"
+      }
+    },
+    "required": [
+      "url"
+    ]
+  },
+  "risk": {
+    "level": "b",
+    "refineable": true
+  },
+  "effect": "readOnly",
+  "version": "1.0.0"
+}

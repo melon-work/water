@@ -1,0 +1,14 @@
+{
+  "name": "computer_displays",
+  "description": "枚举本机显示器清单：索引/桌面原点/物理尺寸/DPI 缩放/主屏标记。computer_* 坐标动作的前置侦察（多屏布局与副屏负原点在此可见）；纯本机枚举，不采集屏幕内容。",
+  "parametersSchema": {
+    "type": "object",
+    "properties": {},
+    "additionalProperties": false
+  },
+  "risk": {
+    "level": "a",
+    "refineable": true
+  },
+  "version": "0.1.0"
+}

@@ -1,0 +1,18 @@
+{
+  "name": "session_list",
+  "description": "列出当前工作区的历史会话（标题/状态/模型/最近活跃/消息条数，按最近活跃倒序；默认不含子代理与已删除会话）。用于回看之前聊过什么；配合 session_search 定位、session_read 读取。",
+  "parametersSchema": {
+    "type": "object",
+    "properties": {
+      "includeSubagents": {
+        "type": "boolean",
+        "description": "是否包含子代理会话（默认 false）"
+      }
+    }
+  },
+  "risk": {
+    "level": "a",
+    "refineable": true
+  },
+  "version": "0.1.0"
+}

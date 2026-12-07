@@ -1,0 +1,23 @@
+{
+  "id": "session:replay",
+  "version": "1.0.0",
+  "description": "账本重放原子段（唯一权威=会话账本；执行由 context 管道完成）",
+  "injection": "body",
+  "cacheHint": "dynamic",
+  "renderer": "self",
+  "atomic": true,
+  "order": 200,
+  "defaultCap": 1500,
+  "overflow": "truncate-tail",
+  "paramsSchema": {
+    "type": "object",
+    "properties": {
+      "keepLastDiv": { "type": "number" },
+      "keepLastMin": { "type": "number" },
+      "summarizer": { "type": "boolean" },
+      "agingK": { "type": "number" },
+      "agingMinTokens": { "type": "number" },
+      "agingTools": { "type": "array", "items": { "type": "string" } }
+    }
+  }
+}

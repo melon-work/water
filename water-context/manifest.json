@@ -1,0 +1,518 @@
+{
+  "id": "#water-context",
+  "name": "Water Context",
+  "version": "0.1.0",
+  "description": "Water per-session context window (assembly/compaction/repomap); ledger is authoritative, window is rebuildable cache",
+  "type": "plugin-stdio",
+  "start_order": 114,
+  "enabled": true,
+  "dependencies": [
+    "#water-session",
+    "#water-llm"
+  ],
+  "contributionPoints": [
+    "presets",
+    "sections"
+  ],
+  "contributionDir": "./contributes",
+  "provides": {
+    "requests": [
+      {
+        "method": "context/build",
+        "description": "异步装配模型上下文；preset 与 assembly 必须二选一。",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "sessionId": {
+              "type": "string",
+              "minLength": 1
+            },
+            "rootPath": {
+              "type": "string"
+            },
+            "model": {
+              "type": "string"
+            },
+            "contextWindow": {
+              "type": "integer"
+            },
+            "modelWindow": {
+              "type": "integer"
+            },
+            "maxOutputTokens": {
+              "type": "integer"
+            },
+            "buildId": {
+              "type": "string"
+            },
+            "turnKey": {
+              "type": "string"
+            },
+            "preset": {
+              "type": "string"
+            },
+            "assembly": {
+              "type": "object"
+            },
+            "inlineSections": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "injection": {
+                    "type": "string",
+                    "enum": [
+                      "system",
+                      "messages_head",
+                      "messages_tail"
+                    ]
+                  },
+                  "cacheHint": {
+                    "type": "string",
+                    "enum": [
+                      "stable",
+                      "dynamic"
+                    ]
+                  },
+                  "content": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "cap": {
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "injection",
+                  "cacheHint",
+                  "content"
+                ]
+              }
+            },
+            "tools": {
+              "type": "array",
+              "items": {
+                "type": "object"
+              }
+            },
+            "params": {
+              "type": "object"
+            },
+            "includeRepoMap": {
+              "type": "boolean"
+            },
+            "recalledMemory": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "skillCatalog": {
+              "type": "string"
+            },
+            "fileOps": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "agentTarget": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "sessionId"
+          ],
+          "oneOf": [
+            {
+              "required": [
+                "preset"
+              ]
+            },
+            {
+              "required": [
+                "assembly"
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "method": "context/observeUsage",
+        "description": "以真实输入 token 数更新会话上下文口径锚点。",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "sessionId": {
+              "type": "string",
+              "minLength": 1
+            },
+            "inputTokens": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "model": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "sessionId",
+            "inputTokens"
+          ]
+        }
+      },
+      {
+        "method": "context/status",
+        "description": "查询会话上下文窗口、压缩历史和实际用量。",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "sessionId": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "sessionId"
+          ]
+        }
+      },
+      {
+        "method": "context/compact",
+        "description": "异步压缩会话上下文并写入持久压缩边界。",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "sessionId": {
+              "type": "string",
+              "minLength": 1
+            },
+            "model": {
+              "type": "string",
+              "minLength": 1
+            },
+            "rootPath": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "sessionId",
+            "model"
+          ]
+        }
+      },
+      {
+        "method": "context/genRepoMap",
+        "description": "生成指定工作区的仓库目录树。",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "rootPath": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "rootPath"
+          ]
+        }
+      },
+      {
+        "method": "context/capabilities",
+        "description": "列出已注册上下文段及其能力。",
+        "schema": {
+          "type": "object",
+          "properties": {}
+        }
+      },
+      {
+        "method": "context/refreshRegistry",
+        "description": "手动重聚 presets 与 sections 两张贡献表（同步执行；任一供给失败返回错误且不清空现表）。",
+        "schema": {
+          "type": "object",
+          "properties": {}
+        }
+      }
+    ],
+    "notifications": [
+      {
+        "method": "initialized",
+        "direction": "inbound",
+        "description": "生命周期：插件初始化完成，可开始读取配置和恢复状态。",
+        "schema": {
+          "type": "object",
+          "properties": {}
+        }
+      },
+      {
+        "method": "llm/onDelta",
+        "direction": "inbound",
+        "description": "LLM 流式增量事件。",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "streamId": {
+              "type": "string"
+            },
+            "seq": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "event": {
+              "type": "object"
+            }
+          },
+          "required": [
+            "streamId",
+            "seq",
+            "event"
+          ]
+        }
+      },
+      {
+        "method": "llm/onFinal",
+        "direction": "inbound",
+        "description": "LLM 流正常结束，携带最终消息、停止原因和 token 用量。",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "streamId": {
+              "type": "string"
+            },
+            "seq": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "message": {
+              "type": "object"
+            },
+            "stopReason": {
+              "type": "string"
+            },
+            "usage": {
+              "type": "object",
+              "properties": {
+                "inputTokens": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "outputTokens": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "cacheReadTokens": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "cacheCreationTokens": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              }
+            }
+          },
+          "required": [
+            "streamId",
+            "seq",
+            "message",
+            "stopReason",
+            "usage"
+          ]
+        }
+      },
+      {
+        "method": "llm/onError",
+        "direction": "inbound",
+        "description": "LLM 流异常结束。",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "streamId": {
+              "type": "string"
+            },
+            "code": {
+              "type": "integer"
+            },
+            "message": {
+              "type": "string"
+            },
+            "retryable": {
+              "type": "boolean"
+            },
+            "retryAfterMs": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "minimum": 0
+            }
+          },
+          "required": [
+            "streamId",
+            "code",
+            "message",
+            "retryable",
+            "retryAfterMs"
+          ]
+        }
+      },
+      {
+        "method": "plugin/stateChanged",
+        "direction": "inbound",
+        "description": "插件运行状态变化。",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "state": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "id",
+            "state"
+          ]
+        }
+      },
+      {
+        "method": "contributionsChanged",
+        "direction": "inbound",
+        "description": "贡献条目启用状态变化，接收方应刷新相关贡献目录。",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "contributor": {
+              "type": "string"
+            },
+            "extensionPoint": {
+              "type": "string"
+            },
+            "id": {
+              "type": "string"
+            },
+            "enabled": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "contributor",
+            "extensionPoint",
+            "id",
+            "enabled"
+          ]
+        }
+      },
+      {
+        "method": "context/onBuildCompleted",
+        "direction": "outbound",
+        "description": "上下文装配完成；成功时含完整投影，失败时含 error。",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "buildId": {
+              "type": "string",
+              "minLength": 1
+            },
+            "sessionId": {
+              "type": "string",
+              "minLength": 1
+            },
+            "system": {
+              "type": "string"
+            },
+            "messages": {
+              "type": "array",
+              "items": {
+                "type": "object"
+              }
+            },
+            "stats": {
+              "type": "object"
+            },
+            "strategyName": {
+              "type": "string"
+            },
+            "strategyVersion": {
+              "type": "string"
+            },
+            "durationMs": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "error": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "buildId",
+            "sessionId"
+          ],
+          "oneOf": [
+            {
+              "required": [
+                "system",
+                "messages",
+                "stats",
+                "strategyName",
+                "strategyVersion",
+                "durationMs"
+              ]
+            },
+            {
+              "required": [
+                "error"
+              ]
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "requires": [
+    {
+      "target": "#water-session",
+      "methods": [
+        "session/getEntries",
+        "session/append",
+        "session/timeline/start",
+        "session/timeline/complete"
+      ],
+      "description": "账本游标拉取（消息轨 + trace 轨——窗口是可丢弃缓存，权威在 session）；手动压缩 compaction trace 落账（持久边界）与时间线卡登记"
+    },
+    {
+      "target": "#water-llm",
+      "methods": [
+        "llm/chat"
+      ],
+      "description": "SummarizingCompactor 摘要调用直连（kind=Compact；失败降级 Truncate）"
+    },
+    {
+      "target": "#water-agent",
+      "methods": [
+        "context/onBuildCompleted"
+      ],
+      "description": "context/build 句柄式结果回投调用方（长耗时含压缩，不挂长 request）"
+    },
+    {
+      "target": "#core-info",
+      "methods": [
+        "info/contributions"
+      ],
+      "description": "preset 贡献目录聚合供给（M2.5：contributes/presets 装载与重聚——code preset 由 water-agent 贡献，context 零预设）"
+    },
+    {
+      "target": "~^#",
+      "methods": [
+        "contextSection/render"
+      ],
+      "description": "sections/ 扩展点可渲染段出站回调（任意运行中插件声明的段；声明式段贡献 未公开的设计文档 §3.3——替代逐插件硬编码 target）"
+    }
+  ],
+  "config": {
+    "executable": "./target/debug/water-context",
+    "args": [],
+    "env": {}
+  }
+}

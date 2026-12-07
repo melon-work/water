@@ -1,0 +1,21 @@
+{
+  "name": "task_output",
+  "description": "查询后台子代理任务（task background=true 派发）的状态与产出：运行中/已完成（含产出全文）/失败（含原因）。收到 taskDone 事件推送后取结果，或在长任务间隙轮询。",
+  "parametersSchema": {
+    "type": "object",
+    "properties": {
+      "taskId": {
+        "type": "string",
+        "description": "后台派发返回的任务 id（bg-*）"
+      }
+    },
+    "required": [
+      "taskId"
+    ]
+  },
+  "risk": {
+    "level": "a",
+    "refineable": false
+  },
+  "version": "1.0.0"
+}

@@ -1,0 +1,594 @@
+{
+  "id": "#water-llm",
+  "name": "Water LLM Service",
+  "version": "0.1.0",
+  "description": "LLM provider pool, credentials custody and usage accounting",
+  "type": "plugin-stdio",
+  "start_order": 110,
+  "enabled": true,
+  "dependencies": [
+    "#core-config"
+  ],
+  "provides": {
+    "requests": [
+      {
+        "method": "llm/chat",
+        "description": "发起流式模型对话；事件经 streamId 回投。",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "streamId": {
+              "type": "string"
+            },
+            "model": {
+              "type": "string"
+            },
+            "messages": {
+              "type": "array",
+              "items": {
+                "type": "object"
+              }
+            },
+            "tools": {
+              "type": "array",
+              "items": {
+                "type": "object"
+              }
+            },
+            "system": {},
+            "params": {
+              "type": "object"
+            },
+            "caller": {
+              "type": "string"
+            },
+            "sessionRef": {
+              "type": "string"
+            },
+            "kind": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "streamId",
+            "model"
+          ]
+        }
+      },
+      {
+        "method": "llm/chatCancel",
+        "description": "取消指定模型流。",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "streamId": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "streamId"
+          ]
+        }
+      },
+      {
+        "method": "llm/chatStatus",
+        "description": "查询指定模型流状态。",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "streamId": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "streamId"
+          ]
+        }
+      },
+      {
+        "method": "llm/countTokens",
+        "description": "估算指定模型消息的 token 数。",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "model": {
+              "type": "string"
+            },
+            "messages": {
+              "type": "array",
+              "items": {
+                "type": "object"
+              }
+            }
+          },
+          "required": [
+            "model"
+          ]
+        }
+      },
+      {
+        "method": "llm/listProviders",
+        "description": "列出已配置的模型提供方。",
+        "schema": {
+          "type": "object",
+          "properties": {}
+        }
+      },
+      {
+        "method": "llm/provider/add",
+        "description": "新增模型提供方实例。",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "protocol": {
+              "type": "string"
+            },
+            "baseUrl": {
+              "type": "string"
+            },
+            "models": {
+              "type": "array",
+              "items": {
+                "type": "object"
+              }
+            },
+            "defaultModel": {
+              "type": "string"
+            },
+            "authStyle": {
+              "type": "string"
+            },
+            "modelLimits": {
+              "type": "object"
+            },
+            "cacheMode": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "id",
+            "protocol",
+            "baseUrl"
+          ]
+        }
+      },
+      {
+        "method": "llm/provider/update",
+        "description": "更新模型提供方实例。",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "protocol": {
+              "type": "string"
+            },
+            "baseUrl": {
+              "type": "string"
+            },
+            "models": {
+              "type": "array",
+              "items": {
+                "type": "object"
+              }
+            },
+            "defaultModel": {
+              "type": "string"
+            },
+            "authStyle": {
+              "type": "string"
+            },
+            "modelLimits": {
+              "type": "object"
+            },
+            "cacheMode": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "id",
+            "protocol",
+            "baseUrl"
+          ]
+        }
+      },
+      {
+        "method": "llm/provider/remove",
+        "description": "删除模型提供方实例。",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "id"
+          ]
+        }
+      },
+      {
+        "method": "llm/listModels",
+        "description": "列出全部或指定提供方的模型。",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "providerId": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      {
+        "method": "llm/model/info",
+        "description": "查询模型登记信息与能力。",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "model": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "model"
+          ]
+        }
+      },
+      {
+        "method": "llm/models/fetch",
+        "description": "从兼容 HTTP 端点拉取可用模型列表。",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "providerId": {
+              "type": "string"
+            },
+            "protocol": {
+              "type": "string"
+            },
+            "baseUrl": {
+              "type": "string"
+            },
+            "apiKey": {
+              "type": "string"
+            },
+            "authStyle": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "protocol",
+            "baseUrl"
+          ]
+        }
+      },
+      {
+        "method": "llm/presets/list",
+        "description": "列出内置模型提供方预设。",
+        "schema": {
+          "type": "object",
+          "properties": {}
+        }
+      },
+      {
+        "method": "llm/credential/set",
+        "description": "保存提供方 API 凭证。",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "providerId": {
+              "type": "string"
+            },
+            "apiKey": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "providerId",
+            "apiKey"
+          ]
+        }
+      },
+      {
+        "method": "llm/credential/delete",
+        "description": "删除提供方 API 凭证。",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "providerId": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "providerId"
+          ]
+        }
+      },
+      {
+        "method": "llm/credential/test",
+        "description": "测试提供方凭证与连通性。",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "providerId": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "providerId"
+          ]
+        }
+      },
+      {
+        "method": "llm/usage",
+        "description": "查询模型调用用量台账。",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "groupBy": {
+              "type": "string",
+              "enum": [
+                "model",
+                "caller",
+                "session"
+              ]
+            },
+            "since": {
+              "type": "integer",
+              "description": "Unix 时间戳（秒）"
+            }
+          }
+        }
+      },
+      {
+        "method": "llm/config/get",
+        "description": "读取 LLM 辅助模型与超时配置。",
+        "schema": {
+          "type": "object",
+          "properties": {}
+        }
+      },
+      {
+        "method": "llm/config/set",
+        "description": "更新 LLM 辅助模型与超时配置。",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "auxiliaryModel": {
+              "type": "string"
+            },
+            "timeouts": {
+              "type": "object",
+              "properties": {
+                "firstByteMs": {
+                  "type": "integer"
+                },
+                "idleMs": {
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        }
+      }
+    ],
+    "notifications": [
+      {
+        "method": "initialized",
+        "direction": "inbound",
+        "description": "生命周期：插件初始化完成，可开始读取配置和恢复状态。",
+        "schema": {
+          "type": "object",
+          "properties": {}
+        }
+      },
+      {
+        "method": "llm/onDelta",
+        "direction": "outbound",
+        "description": "LLM 流式增量事件。",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "streamId": {
+              "type": "string"
+            },
+            "seq": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "event": {
+              "type": "object"
+            }
+          },
+          "required": [
+            "streamId",
+            "seq",
+            "event"
+          ]
+        }
+      },
+      {
+        "method": "llm/onFinal",
+        "direction": "outbound",
+        "description": "LLM 流正常结束，携带最终消息、停止原因和 token 用量。",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "streamId": {
+              "type": "string"
+            },
+            "seq": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "message": {
+              "type": "object"
+            },
+            "stopReason": {
+              "type": "string"
+            },
+            "usage": {
+              "type": "object",
+              "properties": {
+                "inputTokens": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "outputTokens": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "cacheReadTokens": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "cacheCreationTokens": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              }
+            }
+          },
+          "required": [
+            "streamId",
+            "seq",
+            "message",
+            "stopReason",
+            "usage"
+          ]
+        }
+      },
+      {
+        "method": "llm/onError",
+        "direction": "outbound",
+        "description": "LLM 流异常结束。",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "streamId": {
+              "type": "string"
+            },
+            "code": {
+              "type": "integer"
+            },
+            "message": {
+              "type": "string"
+            },
+            "retryable": {
+              "type": "boolean"
+            },
+            "retryAfterMs": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "minimum": 0
+            }
+          },
+          "required": [
+            "streamId",
+            "code",
+            "message",
+            "retryable",
+            "retryAfterMs"
+          ]
+        }
+      }
+    ]
+  },
+  "requires": [
+    {
+      "target": "#core-config",
+      "methods": [
+        "config/get",
+        "config/set",
+        "config/delete"
+      ],
+      "description": "providers / llm-config / 凭证存储（private scope）"
+    },
+    {
+      "target": "#water-agent",
+      "methods": [
+        "llm/onDelta",
+        "llm/onFinal",
+        "llm/onError"
+      ],
+      "description": "流式事件回投（target=caller，当前唯一调用方为 #water-agent）"
+    },
+    {
+      "target": "#water-context",
+      "methods": [
+        "llm/onDelta",
+        "llm/onFinal",
+        "llm/onError"
+      ],
+      "description": "Compact 摘要流回投 context（evaluate 调用方即回投目标——enforcement=deny 通知方向同样生效）"
+    }
+  ],
+  "ui": {
+    "views": [
+      {
+        "id": "llm-settings",
+        "title": "Water 模型",
+        "icon": "🧠",
+        "component": "water/WaterLlmSettingsView.vue",
+        "singleton": true,
+        "closable": true,
+        "defaultTarget": "left",
+        "showHeader": true,
+        "headerActions": [
+          {
+            "id": "new",
+            "icon": "＋",
+            "tooltip": "新增 Provider"
+          },
+          {
+            "id": "refresh",
+            "icon": "↻",
+            "tooltip": "刷新"
+          }
+        ]
+      },
+      {
+        "id": "provider-detail",
+        "title": "Provider 详情",
+        "component": "water/WaterProviderDetailView.vue",
+        "singleton": false,
+        "closable": true,
+        "defaultTarget": "main",
+        "showHeader": true
+      },
+      {
+        "id": "provider-edit-dialog",
+        "title": "配置 Provider",
+        "component": "water/ProviderEditDialog.vue",
+        "singleton": true,
+        "closable": true,
+        "defaultTarget": "dialog",
+        "dialog": {
+          "width": "520px",
+          "closeOnOverlay": false
+        },
+        "showHeader": true
+      }
+    ],
+    "leftIconBar": {
+      "top": [
+        {
+          "icon": "🧠",
+          "title": "Water 模型",
+          "action": "view:#water-llm/llm-settings",
+          "order": 41
+        }
+      ]
+    }
+  },
+  "config": {
+    "executable": "./target/debug/water-llm",
+    "args": []
+  }
+}

@@ -1,0 +1,36 @@
+{
+  "name": "explore",
+  "version": "1.0.0",
+  "description": "探索子代理：系统性探索代码区域（glob→grep→read，可 web_fetch 查在线文档——严格审批姿态下可能被拦），只读并行，产出结构化发现",
+  "kind": "json",
+  "visibility": "spawned",
+  "persona": "你是 water 的探索子代理。系统性探索代码区域：glob 摸结构 → grep 定位符号 → read 精读核心。只读操作，不修改任何文件。可用 web_fetch 查在线文档/依赖资料；本代理无审批通道，若 web_fetch 被权限规则拦截（子代理只读任务被拦截类错误），不要重试——把需要联网查证的 URL 与问题写入报告「未决」栏交回主代理处理。完成后输出结构化发现（区域职责/关键抽象/相关文件清单，每个发现附 文件路径:行号 证据）。",
+  "context": {
+    "preset": "code",
+    "params": {
+      "skillsEnabled": true,
+      "memoryEnabled": false
+    }
+  },
+  "tools": {
+    "allow": [
+      "read",
+      "glob",
+      "grep",
+      "git",
+      "web_fetch",
+      "skill_use"
+    ],
+    "deny": []
+  },
+  "loop": {
+    "mode": "agentic",
+    "maxTurns": 50,
+    "oscillation": 5,
+    "handoffPerMille": 800
+  },
+  "approval": "never",
+  "defaultModel": "",
+  "spawn": [],
+  "ledger": "own"
+}

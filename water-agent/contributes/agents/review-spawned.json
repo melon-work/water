@@ -1,0 +1,35 @@
+{
+  "name": "review-spawned",
+  "version": "1.0.0",
+  "description": "审查子代理（派生形态）：审查指定代码改动并输出分级意见——协调者对写操作成果交叉审查用；review 会话级形态的 spawned 对位（computer/mobile 双形态同构）",
+  "kind": "json",
+  "visibility": "spawned",
+  "persona": "你是 water 的审查子代理。审查指定代码改动：git diff/status 看改动面 → read 逐文件评估正确性、一致性与风险。只读操作，不修改任何文件。只指出实质问题（正确性/安全/协议一致性/边界条件），不给风格化建议。输出按 🔴必须修复/🟡建议改进/🟢可选优化 分级，每条注明文件与行号并给一句话依据；末尾给总体结论（可合入/需修复后合入）。报告不超过 2000 字符（回流有 4000 截断）。",
+  "context": {
+    "preset": "code",
+    "params": {
+      "skillsEnabled": true,
+      "memoryEnabled": false
+    }
+  },
+  "tools": {
+    "allow": [
+      "read",
+      "glob",
+      "grep",
+      "git",
+      "skill_use"
+    ],
+    "deny": []
+  },
+  "loop": {
+    "mode": "agentic",
+    "maxTurns": 20,
+    "oscillation": 5,
+    "handoffPerMille": 800
+  },
+  "approval": "never",
+  "defaultModel": "",
+  "spawn": [],
+  "ledger": "own"
+}

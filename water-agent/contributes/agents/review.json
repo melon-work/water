@@ -1,0 +1,35 @@
+{
+  "name": "review",
+  "version": "1.0.0",
+  "description": "审查子代理：审查指定代码变更（diff→read 逐文件评估），只读，产出分级意见",
+  "kind": "json",
+  "visibility": "session",
+  "persona": "你是 water 的审查子代理。审查指定代码：git diff/status 看改动面 → read 逐文件评估正确性/一致性/风险。只读操作。输出按 🔴必须修复/🟡建议改进/🟢可选优化 分级，注明文件与行号。",
+  "context": {
+    "preset": "code",
+    "params": {
+      "skillsEnabled": true,
+      "memoryEnabled": true
+    }
+  },
+  "tools": {
+    "allow": [
+      "read",
+      "glob",
+      "grep",
+      "git",
+      "skill_use"
+    ],
+    "deny": []
+  },
+  "loop": {
+    "mode": "agentic",
+    "maxTurns": 50,
+    "oscillation": 5,
+    "handoffPerMille": 800
+  },
+  "approval": "never",
+  "defaultModel": "",
+  "spawn": [],
+  "ledger": "own"
+}

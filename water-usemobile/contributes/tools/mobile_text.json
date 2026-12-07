@@ -1,0 +1,36 @@
+{
+  "name": "mobile_text",
+  "description": "在当前焦点输入框输入文本。两条路：纯 ASCII 且不含 % 走输入法通道（input text，空格依赖设备输入法兼容性）；中文/含 % 自动走剪贴板通道（scrcpy server SET_CLIPBOARD+PASTE，免 root 免装 APK，不经输入法，兼容所有字符）。仍不支持：空文本/控制字符/超 200 字符。screenshotAfter 默认回传新截图验证落字。",
+  "parametersSchema": {
+    "type": "object",
+    "properties": {
+      "text": {
+        "type": "string",
+        "description": "要输入的文本（仅 ASCII 可打印字符且不含 %；≤200 字符；空格自动转义）"
+      },
+      "serial": {
+        "type": "string",
+        "description": "目标设备 serial（省略=会话绑定或唯一连接设备）"
+      },
+      "screenshotAfter": {
+        "type": "boolean",
+        "description": "执行后自动回传新截图（默认 true）"
+      },
+      "delayMs": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 5000,
+        "description": "动作后等待 UI 稳定的延迟毫秒数（默认 0，上限 5000）"
+      }
+    },
+    "required": [
+      "text"
+    ],
+    "additionalProperties": false
+  },
+  "risk": {
+    "level": "c",
+    "refineable": true
+  },
+  "version": "0.1.0"
+}

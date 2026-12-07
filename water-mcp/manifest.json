@@ -1,0 +1,254 @@
+{
+  "id": "#water-mcp",
+  "name": "Water MCP",
+  "version": "0.1.0",
+  "description": "MCP server subprocess lifecycle + third-party tool injection (mcp_<server>_<tool>); crash isolation by process boundary",
+  "type": "plugin-stdio",
+  "start_order": 125,
+  "enabled": true,
+  "dependencies": [
+    "#water-tools",
+    "#core-workspace"
+  ],
+  "provides": {
+    "requests": [
+      {
+        "method": "mcp/server/add",
+        "description": "新增 MCP 服务；command 与 url 必须恰好提供一个。",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "minLength": 1
+            },
+            "command": {
+              "type": "string"
+            },
+            "url": {
+              "type": "string"
+            },
+            "args": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "env": {
+              "type": "object"
+            },
+            "cwd": {
+              "type": "string"
+            },
+            "headers": {
+              "type": "object"
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "oneOf": [
+            {
+              "required": [
+                "command"
+              ]
+            },
+            {
+              "required": [
+                "url"
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "method": "mcp/server/update",
+        "description": "替换 MCP 服务配置并重启；command 与 url 必须恰好提供一个。",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "minLength": 1
+            },
+            "command": {
+              "type": "string"
+            },
+            "url": {
+              "type": "string"
+            },
+            "args": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "env": {
+              "type": "object"
+            },
+            "cwd": {
+              "type": "string"
+            },
+            "headers": {
+              "type": "object"
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "oneOf": [
+            {
+              "required": [
+                "command"
+              ]
+            },
+            {
+              "required": [
+                "url"
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "method": "mcp/server/remove",
+        "description": "停止并删除 MCP 服务。",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "id"
+          ]
+        }
+      },
+      {
+        "method": "mcp/server/list",
+        "description": "列出 MCP 服务配置与运行状态。",
+        "schema": {
+          "type": "object",
+          "properties": {}
+        }
+      },
+      {
+        "method": "mcp/server/test",
+        "description": "测试启动已配置的 MCP 服务并发现工具。",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "id"
+          ]
+        }
+      },
+      {
+        "method": "mcp/server/restart",
+        "description": "重启 MCP 服务并重新发现工具。",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "id"
+          ]
+        }
+      },
+      {
+        "method": "mcp/executeTool",
+        "description": "调用指定 MCP 服务上的工具。",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "serverId": {
+              "type": "string",
+              "minLength": 1
+            },
+            "name": {
+              "type": "string",
+              "minLength": 1
+            },
+            "args": {}
+          },
+          "required": [
+            "serverId",
+            "name"
+          ]
+        }
+      }
+    ],
+    "notifications": [
+      {
+        "method": "initialized",
+        "direction": "inbound",
+        "description": "生命周期：插件初始化完成，可开始读取配置和恢复状态。",
+        "schema": {
+          "type": "object",
+          "properties": {}
+        }
+      }
+    ]
+  },
+  "requires": [
+    {
+      "target": "#water-tools",
+      "methods": [
+        "tools/register",
+        "tools/unregister"
+      ],
+      "description": "mcp_<server>_<tool> 注入/反注册（source=mcp:<serverId>；server 上下线联动 registryVersion）"
+    }
+  ],
+  "ui": {
+    "views": [
+      {
+        "id": "mcp-settings",
+        "title": "Water MCP",
+        "icon": "🔌",
+        "component": "water/WaterMcpView.vue",
+        "singleton": true,
+        "closable": true,
+        "defaultTarget": "left",
+        "showHeader": true,
+        "headerActions": [
+          { "id": "new", "icon": "＋", "tooltip": "添加 Server" },
+          { "id": "refresh", "icon": "↻", "tooltip": "刷新" }
+        ]
+      },
+      {
+        "id": "mcp-detail",
+        "title": "MCP Server 详情",
+        "component": "water/WaterMcpDetailView.vue",
+        "singleton": false,
+        "closable": true,
+        "defaultTarget": "main",
+        "showHeader": true
+      }
+    ],
+    "leftIconBar": {
+      "top": [
+        {
+          "icon": "🔌",
+          "title": "Water MCP",
+          "action": "view:#water-mcp/mcp-settings",
+          "order": 43
+        }
+      ]
+    }
+  },
+  "config": {
+    "executable": "./target/debug/water-mcp",
+    "args": [],
+    "env": {}
+  }
+}

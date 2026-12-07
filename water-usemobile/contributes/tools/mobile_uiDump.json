@@ -1,0 +1,25 @@
+{
+  "name": "mobile_uiDump",
+  "description": "导出目标手机当前界面控件树（uiautomator dump，grounding 优势项）：模型可拿控件 bounds/text/clickable 而非纯像素盲猜——配合 mobile_tap 使用（bounds 换算：控件物理坐标可直接给出，注意与截图像素空间的 scale 换算关系；或仅用于确认控件存在与文本）。固定临时文件覆写+读后删（不在设备残留）；输出超 maxChars 截断并在 content 标注 truncated。失败文案区分两类：界面动画中未空闲（稍后重试）与疑似 FLAG_SECURE 禁截屏页（换页面）。屏幕内容上行云端（同截图口径）。serial 省略=会话绑定或唯一连接设备。",
+  "parametersSchema": {
+    "type": "object",
+    "properties": {
+      "serial": {
+        "type": "string",
+        "description": "目标设备 serial（省略=会话绑定或唯一连接设备）"
+      },
+      "maxChars": {
+        "type": "integer",
+        "minimum": 1000,
+        "maximum": 1000000,
+        "description": "返回 XML 的最大字符数（默认 200000，超出截断并标注 truncated）"
+      }
+    },
+    "additionalProperties": false
+  },
+  "risk": {
+    "level": "b",
+    "refineable": true
+  },
+  "version": "0.1.0"
+}

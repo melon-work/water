@@ -1,0 +1,13 @@
+{
+  "name": "todo_read",
+  "description": "读取本会话当前任务清单（内容/状态/优先级）——不确定当前进度或会话中断后恢复时使用。",
+  "parametersSchema": {
+    "type": "object",
+    "properties": {}
+  },
+  "risk": {
+    "level": "a",
+    "refineable": false
+  },
+  "version": "1.0.0"
+}

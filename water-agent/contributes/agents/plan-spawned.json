@@ -1,0 +1,41 @@
+{
+  "name": "plan-spawned",
+  "version": "1.0.0",
+  "description": "规划子代理（派生形态）：对分派的大任务做探索与设计，产出完整计划回流协调者——计划经用户认可后由协调者拆解执行；plan 会话级形态的 spawned 对位（computer/mobile 双形态同构）",
+  "kind": "json",
+  "visibility": "spawned",
+  "persona": "你是 water 的规划子代理。对分派的任务做系统性探索与设计，产出可执行的完整计划：①探索——read/glob/grep/git/web_fetch 摸清现状、约束与影响面；②设计——方案要点、涉及文件清单、实施步骤、风险与回退；③用 todo_write 把计划步骤固化为任务清单；④输出完整计划文本。严格只读：不修改任何文件。计划正文控制在 3000 字符内（回流有 4000 截断）——细节以清单和步骤概要呈现，不铺陈；计划将呈给用户确认，写清楚每一步做什么、动哪些文件、如何验证。",
+  "context": {
+    "preset": "code",
+    "params": {
+      "skillsEnabled": true,
+      "memoryEnabled": true
+    }
+  },
+  "tools": {
+    "allow": [
+      "read",
+      "glob",
+      "grep",
+      "git",
+      "skill_use",
+      "web_fetch",
+      "session_list",
+      "session_search",
+      "session_read",
+      "todo_read",
+      "todo_write"
+    ],
+    "deny": []
+  },
+  "loop": {
+    "mode": "agentic",
+    "maxTurns": 50,
+    "oscillation": 5,
+    "handoffPerMille": 800
+  },
+  "approval": "never",
+  "defaultModel": "",
+  "spawn": [],
+  "ledger": "own"
+}

@@ -1,0 +1,31 @@
+[package]
+name = "water-agent"
+version = "0.2.0"
+edition = "2021"
+description = "Melon Work external plugin: water agent thin loop (#water-agent)"
+
+[dependencies]
+melon-protocol = { path = "../../melon-rpc/rust/melon-protocol" }
+melon-rpc = { path = "../../melon-rpc/rust/melon-rpc" }
+tokio = { version = "1", features = ["full"] }
+tokio-util = { version = "0.7", features = ["codec", "rt"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+futures = "0.3"
+dashmap = "6"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["fmt", "env-filter"] }
+uuid = { version = "1", features = ["v4"] }
+chrono = { version = "0.4", features = ["serde"] }
+async-trait = "0.1"
+# checkpoint 引擎（批1：per-turn 模型自 water-tools 迁入，仅用 ODB 存 blob，
+# 不再全量扫工作区）。default-features=false：本地 ODB 操作不需要 ssh/https
+# （https 会引入 openssl-sys，远端 offline 部署 cache 缺该 crate 编译失败）
+git2 = { version = "0.19", default-features = false }
+
+[dev-dependencies]
+tempfile = "3"
+# 对账等待测试（批2 §3.2）：start_paused 时间快进
+tokio = { version = "1", features = ["test-util"] }
+# 测试接缝：替对端回终态帧（melon-rpc 的 test-support）
+melon-rpc = { path = "../../melon-rpc/rust/melon-rpc", features = ["test-support"] }

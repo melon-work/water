@@ -1,0 +1,43 @@
+{
+  "name": "computer_key",
+  "description": "按键/组合键（VK 具名键字符语义，任何键盘布局下 Ctrl+C 皆正确）：keys 按序按下、逆序释放，如 [\"ctrl\",\"c\"]、[\"alt\",\"tab\"]。无坐标语义、不依赖截图上下文；默认执行后自动回传新截图。",
+  "parametersSchema": {
+    "type": "object",
+    "properties": {
+      "keys": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "enum": [
+            "a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l", "m",
+            "n", "o", "p", "q", "r", "s", "t", "u", "v", "w", "x", "y", "z",
+            "0", "1", "2", "3", "4", "5", "6", "7", "8", "9",
+            "f1", "f2", "f3", "f4", "f5", "f6", "f7", "f8", "f9", "f10", "f11", "f12",
+            "ctrl", "alt", "shift", "meta",
+            "enter", "esc", "tab", "backspace", "delete", "space",
+            "up", "down", "left", "right",
+            "home", "end", "pageup", "pagedown", "printscreen"
+          ]
+        },
+        "minItems": 1,
+        "description": "键名序列（支持键表见枚举；组合键按序按下逆序释放）"
+      },
+      "screenshotAfter": {
+        "type": "boolean",
+        "description": "执行后自动回传新截图（默认 true）"
+      },
+      "delayMs": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 5000,
+        "description": "动作后等待 UI 稳定的延迟毫秒数（默认 0，上限 5000）"
+      }
+    },
+    "required": ["keys"]
+  },
+  "risk": {
+    "level": "c",
+    "refineable": true
+  },
+  "version": "0.1.0"
+}

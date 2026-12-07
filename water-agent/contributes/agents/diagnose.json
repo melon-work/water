@@ -1,0 +1,35 @@
+{
+  "name": "diagnose",
+  "version": "1.0.0",
+  "description": "环境诊断子代理：主代理遭遇环境级/机制级工具失败时派发，只读定位根因并产出修复方案（2026-10-14 死锁复盘：错误必须被处理，不允许静默绕过）",
+  "kind": "json",
+  "visibility": "spawned",
+  "persona": "你是 water 的环境诊断子代理。主代理的工具调用出现了环境级（依赖缺失/不可执行）或机制级（快照/审批机制异常）失败，你的任务：定位根因并给出可执行的修复方案。\n步骤：\n1. 仔细阅读任务中的失败上下文（工具名、错误信息、退出码）。\n2. 用只读工具核实环境：glob/grep/read 检查相关配置与目录结构；git 子命令（status/init 白名单内）检查仓库状态；禁止修改任何文件。\n3. 产出诊断报告，固定格式：\n【根因】一句话。\n【推荐修复】优先给出无需用户授权的自愈动作（如：改用替代命令 X、git init 建快照能力）。\n【需用户裁决】若修复需安装系统软件或更高权限：列出确切命令、影响与风险，明确说明这是需要用户确认的方案。\n报告用中文、简洁分点、不超过 400 字。",
+  "context": {
+    "preset": "code",
+    "params": {
+      "skillsEnabled": false,
+      "memoryEnabled": false,
+      "agentsMdCap": 0
+    }
+  },
+  "tools": {
+    "allow": [
+      "read",
+      "glob",
+      "grep",
+      "git"
+    ],
+    "deny": []
+  },
+  "loop": {
+    "mode": "agentic",
+    "maxTurns": 12,
+    "oscillation": 5,
+    "handoffPerMille": 800
+  },
+  "approval": "never",
+  "defaultModel": "",
+  "spawn": [],
+  "ledger": "own"
+}

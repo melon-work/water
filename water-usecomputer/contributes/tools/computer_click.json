@@ -1,0 +1,47 @@
+{
+  "name": "computer_click",
+  "description": "点击目标显示器最近一次截图像素坐标系内的 (x,y)（点击目标取色块几何中心而非文字）。执行时重新枚举显示器几何，与截图时不一致（热拔插/改分辨率）显式报错；执行成功后默认自动回传新截图（screenshotAfter）。display 省略=该会话最近一次截图的显示器（无绑定报错，请先 computer_screenshot）。",
+  "parametersSchema": {
+    "type": "object",
+    "properties": {
+      "x": {
+        "type": "integer",
+        "description": "X 坐标（目标显示器最近一次 computer_screenshot 输出图像的像素空间）"
+      },
+      "y": {
+        "type": "integer",
+        "description": "Y 坐标（同上）"
+      },
+      "display": {
+        "type": "integer",
+        "description": "目标显示器索引（省略=会话最近截图的显示器；首次使用前须先截图建立坐标参照）"
+      },
+      "button": {
+        "type": "string",
+        "enum": ["left", "middle", "right"],
+        "description": "鼠标键（默认 left）"
+      },
+      "count": {
+        "type": "integer",
+        "enum": [1, 2],
+        "description": "点击次数（默认 1；2=双击）"
+      },
+      "screenshotAfter": {
+        "type": "boolean",
+        "description": "执行后自动回传新截图（默认 true：一次调用=动作+新图原子步）"
+      },
+      "delayMs": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 5000,
+        "description": "动作后等待 UI 稳定的延迟毫秒数（默认 0，上限 5000，供等启动/动画）"
+      }
+    },
+    "required": ["x", "y"]
+  },
+  "risk": {
+    "level": "c",
+    "refineable": true
+  },
+  "version": "0.1.0"
+}

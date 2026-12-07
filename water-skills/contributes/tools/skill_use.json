@@ -1,0 +1,21 @@
+{
+  "name": "skill_use",
+  "description": "按需加载 Skill 操作手册正文（探索代码库/代码审查等）。当任务匹配 available-skills 清单场景时调用。",
+  "parametersSchema": {
+    "type": "object",
+    "properties": {
+      "name": {
+        "type": "string",
+        "description": "Skill 名称（见 available-skills 清单）"
+      }
+    },
+    "required": [
+      "name"
+    ]
+  },
+  "risk": {
+    "level": "a",
+    "refineable": false
+  },
+  "version": "0.1.0"
+}

@@ -1,0 +1,11 @@
+{
+  "id": "agent:identity",
+  "version": "1.0.0",
+  "description": "主 agent 身份段（身份是 agent 域数据）",
+  "injection": "system",
+  "cacheHint": "stable",
+  "renderer": "rpc",
+  "order": 10,
+  "defaultCap": 600,
+  "overflow": "truncate-tail"
+}

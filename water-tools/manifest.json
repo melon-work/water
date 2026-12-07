@@ -1,0 +1,741 @@
+{
+  "id": "#water-tools",
+  "name": "Water Tools",
+  "version": "0.1.0",
+  "description": "Water tool registry (builtin + injected), guard delegation chain, execution semantics (write serialization), #core-* bridge",
+  "type": "plugin-stdio",
+  "start_order": 112,
+  "enabled": true,
+  "dependencies": [
+    "#water-guard",
+    "#core-fs",
+    "#core-terminal",
+    "#core-search",
+    "#core-git",
+    "#core-workspace",
+    "#core-mq"
+  ],
+  "provides": {
+    "requests": [
+      {
+        "method": "tools/list",
+        "description": "列出工具，可按来源过滤。",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "sources": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      },
+      {
+        "method": "tools/call",
+        "description": "异步调用工具；完成结果经 callId 回投。",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "tool": {
+              "type": "string",
+              "minLength": 1
+            },
+            "args": {
+              "type": "object"
+            },
+            "callId": {
+              "type": "string"
+            },
+            "rootPath": {
+              "type": "string"
+            },
+            "sessionId": {
+              "type": "string"
+            },
+            "turnId": {
+              "type": "string"
+            },
+            "probeOnly": {
+              "type": "boolean"
+            },
+            "allowApproval": {
+              "type": "boolean"
+            },
+            "model": {
+              "type": "string"
+            },
+            "subagent": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "tool"
+          ]
+        }
+      },
+      {
+        "method": "tools/callStatus",
+        "description": "查询异步工具调用状态。",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "callId": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "callId"
+          ]
+        }
+      },
+      {
+        "method": "tools/cancel",
+        "description": "取消异步工具调用。",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "callId": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "callId"
+          ]
+        }
+      },
+      {
+        "method": "tools/register",
+        "description": "注册一个来源的工具描述符集合。",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "source": {
+              "type": "string"
+            },
+            "tools": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "description": {
+                    "type": "string"
+                  },
+                  "parametersSchema": {
+                    "type": "object"
+                  },
+                  "risk": {
+                    "type": "string",
+                    "enum": [
+                      "a",
+                      "b",
+                      "c"
+                    ]
+                  },
+                  "source": {
+                    "type": "string"
+                  },
+                  "version": {
+                    "type": "string"
+                  },
+                  "execution": {
+                    "type": "object"
+                  }
+                },
+                "required": [
+                  "name",
+                  "description",
+                  "parametersSchema",
+                  "risk"
+                ]
+              }
+            }
+          },
+          "required": [
+            "source",
+            "tools"
+          ]
+        }
+      },
+      {
+        "method": "tools/unregister",
+        "description": "移除一个来源注册的全部工具。",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "source": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "source"
+          ]
+        }
+      },
+      {
+        "method": "tools/refreshRegistry",
+        "description": "刷新工具注册表并递增注册版本。",
+        "schema": {
+          "type": "object",
+          "properties": {}
+        }
+      },
+      {
+        "method": "tools/status",
+        "description": "读取工具注册表和执行链状态。",
+        "schema": {
+          "type": "object",
+          "properties": {}
+        }
+      },
+      {
+        "method": "tools/setDisabled",
+        "description": "禁用或恢复指定贡献者的工具。",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "contributor": {
+              "type": "string"
+            },
+            "disabled": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "name",
+            "contributor",
+            "disabled"
+          ]
+        }
+      },
+      {
+        "method": "contextSection/render",
+        "description": "渲染 tools:catalog 上下文段。",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "sectionId": {
+              "type": "string"
+            },
+            "sessionId": {
+              "type": "string"
+            },
+            "rootPath": {
+              "type": "string"
+            },
+            "agentTarget": {
+              "type": "string"
+            },
+            "fileOps": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "params": {
+              "type": "object"
+            }
+          }
+        }
+      }
+    ],
+    "notifications": [
+      {
+        "method": "initialized",
+        "direction": "inbound",
+        "description": "生命周期：插件初始化完成，可开始读取配置和恢复状态。",
+        "schema": {
+          "type": "object",
+          "properties": {}
+        }
+      },
+      {
+        "method": "guard/onApprovalResolved",
+        "direction": "inbound",
+        "description": "接收审批控制面决议并唤醒等待中的工具执行链。",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "approvalId": {
+              "type": "string",
+              "minLength": 1
+            },
+            "toolCallId": {
+              "type": "string",
+              "minLength": 1
+            },
+            "decision": {
+              "type": "string",
+              "enum": [
+                "allow",
+                "allowForSession",
+                "always",
+                "deny",
+                "cancelled"
+              ]
+            },
+            "by": {
+              "type": "string"
+            },
+            "reason": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "approvalId",
+            "toolCallId",
+            "decision",
+            "by",
+            "reason"
+          ]
+        }
+      },
+      {
+        "method": "terminal/onData",
+        "direction": "inbound",
+        "description": "终端 PTY 的 Base64 输出数据。",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "sessionId": {
+              "type": "string",
+              "minLength": 1
+            },
+            "data": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "sessionId",
+            "data"
+          ]
+        }
+      },
+      {
+        "method": "terminal/onExit",
+        "direction": "inbound",
+        "description": "终端进程退出。",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "sessionId": {
+              "type": "string",
+              "minLength": 1
+            },
+            "exitCode": {
+              "type": [
+                "integer",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "sessionId",
+            "exitCode"
+          ]
+        }
+      },
+      {
+        "method": "plugin/stateChanged",
+        "direction": "inbound",
+        "description": "插件运行状态变化。",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "state": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "id",
+            "state"
+          ]
+        }
+      },
+      {
+        "method": "contributionsChanged",
+        "direction": "inbound",
+        "description": "贡献条目启用状态变化，接收方应刷新相关贡献目录。",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "contributor": {
+              "type": "string"
+            },
+            "extensionPoint": {
+              "type": "string"
+            },
+            "id": {
+              "type": "string"
+            },
+            "enabled": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "contributor",
+            "extensionPoint",
+            "id",
+            "enabled"
+          ]
+        }
+      },
+      {
+        "method": "tools/onToolDelta",
+        "direction": "outbound",
+        "description": "工具执行的增量输出。",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "callId": {
+              "type": "string",
+              "minLength": 1
+            },
+            "seq": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "kind": {
+              "type": "string"
+            },
+            "text": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "callId",
+            "seq",
+            "kind",
+            "text"
+          ]
+        }
+      },
+      {
+        "method": "tools/onToolCompleted",
+        "direction": "outbound",
+        "description": "工具执行终态及完整结果。",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "callId": {
+              "type": "string",
+              "minLength": 1
+            },
+            "tool": {
+              "type": "string"
+            },
+            "rootPath": {
+              "type": "string"
+            },
+            "status": {
+              "type": "string"
+            },
+            "result": {
+              "type": "object"
+            },
+            "durationMs": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "sessionId": {
+              "type": "string"
+            },
+            "approval": {}
+          },
+          "required": [
+            "callId",
+            "tool",
+            "rootPath",
+            "status",
+            "result",
+            "durationMs"
+          ]
+        }
+      },
+      {
+        "method": "water/onApprovalRequested",
+        "direction": "outbound",
+        "description": "工具执行等待审批，携带工具参数与风险摘要。",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "sessionId": {
+              "type": "string"
+            },
+            "approvalId": {
+              "type": "string",
+              "minLength": 1
+            },
+            "tool": {
+              "type": "string"
+            },
+            "argsSummary": {
+              "type": "string"
+            },
+            "args": {
+              "type": "object"
+            },
+            "risk": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "approvalId",
+            "tool",
+            "argsSummary",
+            "args",
+            "risk"
+          ]
+        }
+      }
+    ]
+  },
+  "requires": [
+    {
+      "target": "#water-guard",
+      "methods": [
+        "guard/evaluate",
+        "guard/resolve",
+        "guard/listPending",
+        "guard/getResolution"
+      ],
+      "description": "工具执行链审批委托（策略在 guard，本插件只做接线——决策 12；guard/prompt 随降级快照确认出链删除，2026-11-05 checkpoint 重构）；guard/getResolution=waiter 注册后快速决议补查（未公开的设计文档 §7.1，关闭注册前已决议的假等待窗口）"
+    },
+    {
+      "target": "#water-agent",
+      "methods": [
+        "tools/onToolDelta",
+        "tools/onToolCompleted",
+        "tools/onBackgroundJobCompleted",
+        "agent/onBackgroundJobCompleted",
+        "task/executeTool"
+      ],
+      "description": "callId 异步调用结果回投调用方（未来 flow/角色 agent 增补 requires 条目）；有会话后台 bash 经 agent/onBackgroundJobCompleted Request/ACK 可靠投递，无会话保留 tools/onBackgroundJobCompleted 通知；task/executeTool=task 工具收编回调（未公开的设计文档 批2）"
+    },
+    {
+      "target": "#water-session",
+      "methods": [
+        "session/publish",
+        "session/getPosture"
+      ],
+      "description": "未公开的设计文档 §7 生产者收口：审批请求经 session/publish（QoS-0 Notification，waiter 就绪后发布）分发 water/onApprovalRequested；session/getPosture=posture 服务端查档既有调用（此前漏声明，一并补上）。只 requires 不 dependencies——session→tools 依赖方向已存在，反向 dependencies 成环"
+    },
+    {
+      "target": "#core-fs",
+      "methods": [
+        "fs/readFile",
+        "fs/stat",
+        "fs/writeFile"
+      ],
+      "description": "文件工具 read/write/edit 桥"
+    },
+    {
+      "target": "#core-terminal",
+      "methods": [
+        "terminal/create",
+        "terminal/kill"
+      ],
+      "description": "bash 工具 PTY 桥（owner=#water-tools，onData/onExit 定向回投）"
+    },
+    {
+      "target": "#core-search",
+      "methods": [
+        "search/glob",
+        "search/contentSync",
+        "search/files",
+        "search/content"
+      ],
+      "description": "glob/grep 查询工具"
+    },
+    {
+      "target": "#core-git",
+      "methods": [
+        "git/status",
+        "git/diffText",
+        "git/branch",
+        "git/commit"
+      ],
+      "description": "git 查询工具（白名单子命令）"
+    },
+    {
+      "target": "#core-workspace",
+      "methods": [
+        "workspace/notifyProject"
+      ],
+      "description": "无 sessionId 的项目级审批卡回落与无会话客户端调用方回执按 rootPath 定向（未公开的设计文档 §7 第5条：无会话通知保留原机制，不硬塞会话订阅）"
+    },
+    {
+      "target": "#core-mq",
+      "methods": [
+        "mq/publish"
+      ],
+      "description": "注册表事件发布 #water-tools/registryChanged（topic 首段 # 前缀——plugin-mq validate_topic 约束）"
+    },
+    {
+      "target": "#water-memory",
+      "methods": [
+        "memory/executeTool"
+      ],
+      "description": "memory_save 注入工具执行回调（SP4 provider 通道）"
+    },
+    {
+      "target": "#water-skills",
+      "methods": [
+        "skills/executeTool"
+      ],
+      "description": "skill_use 注入工具执行回调（SP4 provider 通道）"
+    },
+    {
+      "target": "#water-mcp",
+      "methods": [
+        "mcp/executeTool"
+      ],
+      "description": "mcp_* 注入工具执行回调（SP5 provider 通道；只 requires 不 dependencies——拓扑单向纪律）"
+    },
+    {
+      "target": "#core-info",
+      "methods": [
+        "info/contributions"
+      ],
+      "description": "工具贡献目录聚合供给（未公开的设计文档 批1：contributes/tools 静态通道装载与重聚）"
+    },
+    {
+      "target": "#core-config",
+      "methods": [
+        "config/get",
+        "config/set"
+      ],
+      "description": "按实现条目开关落盘（private section tools——name@contributor 禁用名单，贡献化第二批）"
+    },
+    {
+      "target": "~^#",
+      "methods": [
+        "tools/executeTool"
+      ],
+      "description": "通用 provider 回调（贡献化第二批）：模式伪 target 匹配任意插件实体——M4 复评拍板 #7 声明式回调自由，router 对任何实体无特判"
+    }
+  ],
+  "contributionPoints": [
+    "tools"
+  ],
+  "contributionDir": "./contributes",
+  "ui": {
+    "views": [
+      {
+        "id": "tools-panel",
+        "title": "Water 工具",
+        "icon": "🛠️",
+        "component": "water/WaterToolsView.vue",
+        "singleton": true,
+        "closable": true,
+        "defaultTarget": "left",
+        "showHeader": true,
+        "headerActions": [
+          {
+            "id": "new",
+            "icon": "＋",
+            "tooltip": "新增工具"
+          },
+          {
+            "id": "refresh",
+            "icon": "↻",
+            "tooltip": "刷新"
+          }
+        ]
+      },
+      {
+        "id": "tool-detail",
+        "title": "工具详情",
+        "component": "water/WaterToolDetailView.vue",
+        "singleton": false,
+        "closable": true,
+        "defaultTarget": "main",
+        "showHeader": true
+      },
+      {
+        "id": "tool-edit-dialog",
+        "title": "编辑工具",
+        "component": "water/ToolEditDialog.vue",
+        "singleton": true,
+        "closable": true,
+        "defaultTarget": "dialog",
+        "dialog": {
+          "width": "520px",
+          "closeOnOverlay": false
+        },
+        "showHeader": true
+      }
+    ],
+    "leftIconBar": {
+      "top": [
+        {
+          "icon": "🛠️",
+          "title": "Water 工具",
+          "action": "view:#water-tools/tools-panel",
+          "order": 46
+        }
+      ]
+    },
+    "settings": [
+      {
+        "id": "webfetch",
+        "label": "web_fetch 代理",
+        "icon": "🌐",
+        "order": 10,
+        "scope": "global",
+        "keywords": [
+          "代理",
+          "proxy",
+          "web_fetch",
+          "直连"
+        ],
+        "schema": {
+          "proxyMode": {
+            "type": "enum",
+            "default": "env",
+            "enum": [
+              "env",
+              "custom",
+              "off"
+            ],
+            "enumLabels": {
+              "env": "跟随环境变量（默认）",
+              "custom": "自定义代理",
+              "off": "强制直连"
+            },
+            "description": "web_fetch 抓取外网时的出站方式。默认跟随进程环境变量（manifest config.env 注入的 HTTP(S)_PROXY 继续生效）；自定义=用下方地址并按 noProxy 名单分流；强制直连=忽略一切代理。代理失败会自动直连重试一次（结果头部标注）。"
+          },
+          "proxyUrl": {
+            "type": "string",
+            "default": "",
+            "placeholder": "http://127.0.0.1:7890",
+            "description": "自定义代理地址（http:// 或 https:// 前缀必填；SOCKS 不支持）。仅「自定义代理」模式生效。"
+          },
+          "noProxy": {
+            "type": "string",
+            "default": "localhost,127.0.0.1,.bigmodel.cn,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16",
+            "description": "不走代理的名单（逗号分隔：域名后缀/IP/IPv4 CIDR）。命中名单的目标直连。仅「自定义代理」模式生效。"
+          }
+        }
+      }
+    ]
+  },
+  "config": {
+    "executable": "./target/debug/water-tools",
+    "args": [],
+    "env": {}
+  }
+}

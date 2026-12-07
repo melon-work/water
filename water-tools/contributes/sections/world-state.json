@@ -1,0 +1,11 @@
+{
+  "id": "tools:world-state",
+  "version": "1.0.0",
+  "description": "本 turn 写操作摘要（写操作的事实来源）",
+  "injection": "messages_tail",
+  "cacheHint": "dynamic",
+  "renderer": "rpc",
+  "order": 50,
+  "defaultCap": 400,
+  "overflow": "truncate-tail"
+}

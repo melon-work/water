@@ -1,0 +1,32 @@
+{
+  "name": "bash_output",
+  "description": "读取后台 bash 任务的增量输出。from 传上次 next；waitSecs=0..60 事件驱动等待新输出或退出，等待超时 running=true 仍为非错误。",
+  "parametersSchema": {
+    "type": "object",
+    "properties": {
+      "jobId": {
+        "type": "string",
+        "description": "后台任务 id（启动返回的 jobId）"
+      },
+      "from": {
+        "type": "integer",
+        "description": "起始游标（上次返回的 next；缺省 0 从头取）"
+      },
+      "waitSecs": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 60,
+        "description": "等待新输出/退出的秒数（0..60）；等待超时 running=true 不是错误，取消等待不 kill job"
+      }
+    },
+    "required": [
+      "jobId"
+    ]
+  },
+  "risk": {
+    "level": "b",
+    "refineable": false
+  },
+  "effect": "readOnly",
+  "version": "0.1.0"
+}

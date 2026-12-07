@@ -1,0 +1,27 @@
+{
+  "name": "computer_move",
+  "description": "将鼠标移动到目标显示器最近一次截图像素坐标系内的 (x,y)（纯移动，不点击、不回传截图）。执行时重新枚举显示器几何，与截图时不一致显式报错。display 省略=该会话最近一次截图的显示器（无绑定报错，请先 computer_screenshot）。",
+  "parametersSchema": {
+    "type": "object",
+    "properties": {
+      "x": {
+        "type": "integer",
+        "description": "X 坐标（目标显示器最近一次 computer_screenshot 输出图像的像素空间）"
+      },
+      "y": {
+        "type": "integer",
+        "description": "Y 坐标（同上）"
+      },
+      "display": {
+        "type": "integer",
+        "description": "目标显示器索引（省略=会话最近截图的显示器）"
+      }
+    },
+    "required": ["x", "y"]
+  },
+  "risk": {
+    "level": "c",
+    "refineable": true
+  },
+  "version": "0.1.0"
+}

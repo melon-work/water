@@ -1,0 +1,36 @@
+{
+  "name": "session_search",
+  "description": "跨历史会话全文搜索（大小写不敏感字面量子串；默认搜 user/assistant 消息，toolResult 可经 kinds 纳入）。命中返回紧凑片段与会话 id+seq——不整条吐出，token 有界；命中后用 session_read 以 fromSeq 定点读取前后文。找「之前哪个会话聊过 X」的主入口。",
+  "parametersSchema": {
+    "type": "object",
+    "properties": {
+      "query": {
+        "type": "string",
+        "description": "搜索文本（字面量子串）"
+      },
+      "sessionId": {
+        "type": "string",
+        "description": "可选：只在指定会话内搜索"
+      },
+      "kinds": {
+        "type": "array",
+        "items": { "type": "string" },
+        "description": "消息类型过滤（user/assistant/toolResult；默认 user+assistant）"
+      },
+      "includeSubagents": {
+        "type": "boolean",
+        "description": "是否搜子代理会话（默认 false）"
+      },
+      "limit": {
+        "type": "number",
+        "description": "最大命中条数（默认 50，上限 100）"
+      }
+    },
+    "required": ["query"]
+  },
+  "risk": {
+    "level": "a",
+    "refineable": true
+  },
+  "version": "0.1.0"
+}

@@ -1,0 +1,32 @@
+{
+  "name": "session_read",
+  "description": "分页读取指定会话的历史消息（按 seq 定位；默认只读 user/assistant，单条超长截断，thinking 折叠为计数）。先用 session_list/session_search 拿 sessionId 与 seq，再定点读取；返回 nextSeq 供续读，不会一轮打爆上下文。",
+  "parametersSchema": {
+    "type": "object",
+    "properties": {
+      "sessionId": {
+        "type": "string",
+        "description": "会话 id（session_list / session_search 获得）"
+      },
+      "fromSeq": {
+        "type": "number",
+        "description": "起始消息序号（默认 1；session_search 命中带 seq）"
+      },
+      "limit": {
+        "type": "number",
+        "description": "读取条数（默认 50，上限 200）"
+      },
+      "kinds": {
+        "type": "array",
+        "items": { "type": "string" },
+        "description": "消息类型过滤（user/assistant/toolResult；默认 user+assistant）"
+      }
+    },
+    "required": ["sessionId"]
+  },
+  "risk": {
+    "level": "a",
+    "refineable": true
+  },
+  "version": "0.1.0"
+}

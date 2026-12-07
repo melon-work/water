@@ -1,0 +1,11 @@
+{
+  "id": "context:project-instructions",
+  "version": "1.0.0",
+  "description": "项目指令文件（缺省 AGENTS.md；可经装配 instructionFiles 配置候选列表，按序首次命中）",
+  "injection": "system",
+  "cacheHint": "stable",
+  "renderer": "rpc",
+  "order": 50,
+  "defaultCap": 1000,
+  "overflow": "truncate-tail"
+}

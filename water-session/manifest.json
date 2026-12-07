@@ -1,0 +1,1921 @@
+{
+  "id": "#water-session",
+  "name": "Water Session",
+  "version": "0.1.0",
+  "description": "Water session ledger (authoritative dual-rail JSONL) + config + frontend facade",
+  "type": "plugin-stdio",
+  "start_order": 114,
+  "enabled": true,
+  "dependencies": [
+    "#water-guard",
+    "#water-tools",
+    "#core-workspace",
+    "#core-mq"
+  ],
+  "provides": {
+    "requests": [
+      {
+        "method": "session/list",
+        "description": "列出全部或指定工作区会话及执行摘要。",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "rootPath": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        }
+      },
+      {
+        "method": "session/get",
+        "description": "读取会话元数据、执行摘要和最后消息序号。",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "sessionId": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "sessionId"
+          ]
+        }
+      },
+      {
+        "method": "session/getPosture",
+        "description": "读取会话权威权限姿态。",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "sessionId": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "sessionId"
+          ]
+        }
+      },
+      {
+        "method": "session/new",
+        "description": "创建会话；缺省 rootPath 按客户端工作区反查，空串表示无目录会话。",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "rootPath": {
+              "type": "string"
+            },
+            "additionalRoots": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "agentTarget": {
+              "type": "string"
+            },
+            "posture": {
+              "type": "string",
+              "enum": [
+                "ask",
+                "agent",
+                "editAll",
+                "fullAccess"
+              ]
+            },
+            "model": {
+              "type": "string"
+            },
+            "title": {
+              "type": "string"
+            },
+            "approvalMode": {
+              "type": "string"
+            },
+            "isSubagent": {
+              "type": "boolean"
+            },
+            "parentId": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      {
+        "method": "session/configure",
+        "description": "更新会话模型、agent、审批模式或姿态；目录不可修改。",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "sessionId": {
+              "type": "string",
+              "minLength": 1
+            },
+            "agentTarget": {
+              "type": "string"
+            },
+            "model": {
+              "type": "string"
+            },
+            "approvalMode": {
+              "type": "string"
+            },
+            "posture": {
+              "type": "string",
+              "enum": [
+                "ask",
+                "agent",
+                "editAll",
+                "fullAccess"
+              ]
+            }
+          },
+          "required": [
+            "sessionId"
+          ]
+        }
+      },
+      {
+        "method": "session/compact",
+        "description": "在 turn 空闲时异步压缩会话上下文。",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "sessionId": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "sessionId"
+          ]
+        }
+      },
+      {
+        "method": "session/rename",
+        "description": "重命名会话。",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "sessionId": {
+              "type": "string",
+              "minLength": 1
+            },
+            "title": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "sessionId",
+            "title"
+          ]
+        }
+      },
+      {
+        "method": "session/delete",
+        "description": "硬删除会话及其账本、时间线、投影和附件。",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "sessionId": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "sessionId"
+          ]
+        }
+      },
+      {
+        "method": "session/fork",
+        "description": "分叉出新会话（会话按轮分叉，2026-11-30）：复制源会话截至切点的消息轨，继承 agent/模型/审批模式与被复制轮次的文件清单、压缩边界。切点只能是已完成的轮次：给 atTurnId 即在该轮之后分叉；不给取最近一个已完成轮次（会话在生成中时不带走在途轮次）。源会话在切点之后还有轮次时，新会话追加一条分叉说明（user 行）：此后还有几轮、改过哪些文件。可选参数缺省时为用户会话分叉；子代理形态由 #water-agent 的 fork 派发传入。响应 {newSessionId, copiedMessages, sourceTurnId, sourceTurnSeq}。",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "sessionId": {
+              "type": "string",
+              "minLength": 1
+            },
+            "atTurnId": {
+              "type": "string",
+              "description": "切点：在该轮之后分叉（须是已完成的轮次，否则 -32114）；与 excludeActiveTurn 互斥"
+            },
+            "isSubagent": {
+              "type": "boolean",
+              "description": "子代理会话：approvalMode 不继承、不发 created 事件、复制时保证工具调用配对"
+            },
+            "title": {
+              "type": "string",
+              "description": "新会话标题；缺省「<源标题> (fork)」，同一源会话的第 2 个起带序号「(fork 2)」"
+            },
+            "agentTarget": {
+              "type": "string",
+              "description": "显式指定（校验口径同 session/new）；缺省继承源会话"
+            },
+            "model": {
+              "type": "string",
+              "description": "显式指定；缺省继承源会话"
+            },
+            "excludeActiveTurn": {
+              "type": "boolean",
+              "description": "排除在途 turn 的全部行（只复制已完成的 turn）"
+            },
+            "copyCompactionBoundary": {
+              "type": "boolean",
+              "description": "旧参数（已无需传入）：压缩边界记录自 2026-11-30 起一律继承——只取属于被复制轮次的最后一条"
+            }
+          },
+          "required": [
+            "sessionId"
+          ]
+        }
+      },
+      {
+        "method": "session/resume",
+        "description": "恢复会话并回补中断的悬空工具调用。",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "sessionId": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "sessionId"
+          ]
+        }
+      },
+      {
+        "method": "session/attachment/write",
+        "description": "覆盖写入会话附件。",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "sessionId": {
+              "type": "string",
+              "minLength": 1
+            },
+            "name": {
+              "type": "string",
+              "minLength": 1
+            },
+            "content": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "sessionId",
+            "name",
+            "content"
+          ]
+        }
+      },
+      {
+        "method": "session/attachment/append",
+        "description": "向会话附件流式追加内容。",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "sessionId": {
+              "type": "string",
+              "minLength": 1
+            },
+            "name": {
+              "type": "string",
+              "minLength": 1
+            },
+            "chunk": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "sessionId",
+            "name",
+            "chunk"
+          ]
+        }
+      },
+      {
+        "method": "session/submit",
+        "description": "提交用户消息并启动新 turn。",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "sessionId": {
+              "type": "string",
+              "minLength": 1
+            },
+            "text": {
+              "type": "string",
+              "minLength": 1
+            },
+            "callId": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "sessionId",
+            "text"
+          ]
+        }
+      },
+      {
+        "method": "session/getEntries",
+        "description": "分页读取消息轨或执行轨条目。",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "sessionId": {
+              "type": "string",
+              "minLength": 1
+            },
+            "rail": {
+              "type": "string",
+              "enum": [
+                "message",
+                "trace"
+              ]
+            },
+            "fromSeq": {
+              "type": "integer"
+            },
+            "limit": {
+              "type": "integer"
+            },
+            "kinds": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "required": [
+            "sessionId"
+          ]
+        }
+      },
+      {
+        "method": "session/getTimeline",
+        "description": "按事件游标分页读取会话时间线。",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "sessionId": {
+              "type": "string",
+              "minLength": 1
+            },
+            "beforeEventSeq": {
+              "type": "integer"
+            },
+            "afterEventSeq": {
+              "type": "integer"
+            },
+            "subscriptionId": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            },
+            "limit": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "sessionId"
+          ]
+        }
+      },
+      {
+        "method": "session/getTimelinePrompts",
+        "description": "返回会话权威时间线中的全部用户提问索引（用于提问目录全量展示与跨页跳转）。",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "sessionId": {
+              "type": "string",
+              "minLength": 1
+            },
+            "subscriptionId": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            }
+          },
+          "required": [
+            "sessionId"
+          ]
+        }
+      },
+      {
+        "method": "session/searchTimeline",
+        "description": "在单会话权威时间线全量历史中按关键词检索，返回精确 eventSeq 与上下文摘要。",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "sessionId": {
+              "type": "string",
+              "minLength": 1
+            },
+            "query": {
+              "type": "string",
+              "minLength": 1
+            },
+            "limit": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 500
+            }
+          },
+          "required": [
+            "sessionId",
+            "query"
+          ]
+        }
+      },
+      {
+        "method": "session/search",
+        "description": "在会话消息中全文搜索。",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "query": {
+              "type": "string",
+              "minLength": 1
+            },
+            "sessionId": {
+              "type": "string"
+            },
+            "rootPath": {
+              "type": "string"
+            },
+            "includeSubagents": {
+              "type": "boolean"
+            },
+            "kinds": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "user",
+                  "assistant",
+                  "toolResult"
+                ]
+              }
+            },
+            "limit": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            }
+          },
+          "required": [
+            "query"
+          ]
+        }
+      },
+      {
+        "method": "session/taskIndex",
+        "description": "从执行轨恢复 task 与 subagent 身份索引。",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "sessionId": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "sessionId"
+          ]
+        }
+      },
+      {
+        "method": "session/detail/subscribe",
+        "description": "整体替换客户端的详情会话订阅集合。",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "subscriptionId": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            },
+            "sessionIds": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "required": [
+            "subscriptionId",
+            "sessionIds"
+          ]
+        }
+      },
+      {
+        "method": "session/list/subscribe",
+        "description": "创建或替换带工作区三态过滤的列表订阅。",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "viewKey": {
+              "type": "string",
+              "minLength": 1
+            },
+            "subscriptionId": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            },
+            "rootPath": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "缺省与 null 表示不过滤；字符串按工作区过滤。"
+            }
+          },
+          "required": [
+            "viewKey",
+            "subscriptionId"
+          ]
+        }
+      },
+      {
+        "method": "session/list/snapshot",
+        "description": "读取与列表订阅一致的全量快照。",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "viewKey": {
+              "type": "string",
+              "minLength": 1
+            },
+            "subscriptionId": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            }
+          },
+          "required": [
+            "viewKey",
+            "subscriptionId"
+          ]
+        }
+      },
+      {
+        "method": "session/list/unsubscribe",
+        "description": "取消指定列表订阅。",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "viewKey": {
+              "type": "string",
+              "minLength": 1
+            },
+            "subscriptionId": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            }
+          },
+          "required": [
+            "viewKey",
+            "subscriptionId"
+          ]
+        }
+      },
+      {
+        "method": "session/list/approvals",
+        "description": "读取列表订阅过滤范围内的审批快照。",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "viewKey": {
+              "type": "string",
+              "minLength": 1
+            },
+            "subscriptionId": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            }
+          },
+          "required": [
+            "viewKey",
+            "subscriptionId"
+          ]
+        }
+      },
+      {
+        "method": "session/turn/steer",
+        "description": "通过会话门面向执行中的 turn 注入引导。",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "sessionId": {
+              "type": "string",
+              "minLength": 1
+            },
+            "text": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "sessionId",
+            "text"
+          ]
+        }
+      },
+      {
+        "method": "session/turn/queue",
+        "description": "通过会话门面追加排队消息。",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "sessionId": {
+              "type": "string",
+              "minLength": 1
+            },
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "text": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                }
+              },
+              "minItems": 1
+            }
+          },
+          "required": [
+            "sessionId",
+            "items"
+          ]
+        }
+      },
+      {
+        "method": "session/turn/queueRemove",
+        "description": "通过会话门面移除指定排队消息。",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "sessionId": {
+              "type": "string",
+              "minLength": 1
+            },
+            "index": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "sessionId",
+            "index"
+          ]
+        }
+      },
+      {
+        "method": "session/turn/interrupt",
+        "description": "通过会话门面中断当前 turn。",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "sessionId": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "sessionId"
+          ]
+        }
+      },
+      {
+        "method": "session/turn/status",
+        "description": "查询指定 turn，或缺省查询会话当前忙碌 turn。",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "sessionId": {
+              "type": "string",
+              "minLength": 1
+            },
+            "turnId": {
+              "type": "string"
+            },
+            "callId": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "sessionId"
+          ]
+        }
+      },
+      {
+        "method": "session/approval/decide",
+        "description": "通过会话门面裁决挂起审批。",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "approvalId": {
+              "type": "string",
+              "minLength": 1
+            },
+            "decision": {
+              "type": "string",
+              "enum": [
+                "allow",
+                "allowForSession",
+                "always",
+                "deny",
+                "cancelled"
+              ]
+            }
+          },
+          "required": [
+            "approvalId",
+            "decision"
+          ]
+        }
+      },
+      {
+        "method": "session/approval/listPending",
+        "description": "通过会话门面列出挂起审批。",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "rootPath": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        }
+      },
+      {
+        "method": "session/checkpoint/list",
+        "description": "列出会话检查点。",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "sessionId": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "sessionId"
+          ]
+        }
+      },
+      {
+        "method": "session/checkpoint/diff",
+        "description": "读取会话检查点差异。",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "sessionId": {
+              "type": "string",
+              "minLength": 1
+            },
+            "checkpointId": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "sessionId",
+            "checkpointId"
+          ]
+        }
+      },
+      {
+        "method": "session/checkpoint/restore",
+        "description": "恢复会话检查点。",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "sessionId": {
+              "type": "string",
+              "minLength": 1
+            },
+            "checkpointId": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "sessionId",
+            "checkpointId"
+          ]
+        }
+      },
+      {
+        "method": "session/checkpoint/fileContent",
+        "description": "读取会话检查点中的单文件内容。",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "sessionId": {
+              "type": "string",
+              "minLength": 1
+            },
+            "checkpointId": {
+              "type": "string",
+              "minLength": 1
+            },
+            "path": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "sessionId",
+            "checkpointId",
+            "path"
+          ]
+        }
+      },
+      {
+        "method": "session/append",
+        "description": "由 agent 追加会话消息或执行轨条目。",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "sessionId": {
+              "type": "string",
+              "minLength": 1
+            },
+            "entries": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "rail": {
+                    "type": "string",
+                    "enum": [
+                      "message",
+                      "trace"
+                    ]
+                  },
+                  "event": {
+                    "type": "object"
+                  }
+                }
+              }
+            }
+          },
+          "required": [
+            "sessionId",
+            "entries"
+          ]
+        }
+      },
+      {
+        "method": "session/turn/end",
+        "description": "由 agent 写入 turn 终态并关闭忙碌态。",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "sessionId": {
+              "type": "string",
+              "minLength": 1
+            },
+            "turnId": {
+              "type": "string",
+              "minLength": 1
+            },
+            "status": {
+              "type": "string"
+            },
+            "stopReason": {
+              "type": "string"
+            },
+            "usage": {
+              "type": "object"
+            },
+            "by": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "sessionId",
+            "turnId"
+          ]
+        }
+      },
+      {
+        "method": "session/relay",
+        "description": "关闭前一 turn 并原子接力到队列中的下一 turn。",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "sessionId": {
+              "type": "string",
+              "minLength": 1
+            },
+            "prevTurnId": {
+              "type": "string"
+            },
+            "text": {
+              "type": "string"
+            },
+            "callId": {
+              "type": "string"
+            },
+            "status": {
+              "type": "string"
+            },
+            "stopReason": {
+              "type": "string"
+            },
+            "usage": {
+              "type": "object"
+            },
+            "terminal": {
+              "type": "object"
+            }
+          },
+          "required": [
+            "sessionId",
+            "prevTurnId",
+            "text"
+          ]
+        }
+      },
+      {
+        "method": "session/timeline/start",
+        "description": "创建进行中的时间线事件。",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "sessionId": {
+              "type": "string",
+              "minLength": 1
+            },
+            "kind": {
+              "type": "string",
+              "minLength": 1
+            },
+            "turnId": {
+              "type": "string"
+            },
+            "payload": {},
+            "ts": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "sessionId",
+            "kind"
+          ]
+        }
+      },
+      {
+        "method": "session/timeline/delta",
+        "description": "按修订号追加时间线事件增量。",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "sessionId": {
+              "type": "string",
+              "minLength": 1
+            },
+            "eventSeq": {
+              "type": "integer"
+            },
+            "revision": {
+              "type": "integer"
+            },
+            "payload": {}
+          },
+          "required": [
+            "sessionId",
+            "eventSeq",
+            "revision"
+          ]
+        }
+      },
+      {
+        "method": "session/timeline/complete",
+        "description": "按修订号完成时间线事件。",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "sessionId": {
+              "type": "string",
+              "minLength": 1
+            },
+            "eventSeq": {
+              "type": "integer"
+            },
+            "revision": {
+              "type": "integer"
+            },
+            "payload": {}
+          },
+          "required": [
+            "sessionId",
+            "eventSeq",
+            "revision"
+          ]
+        }
+      },
+      {
+        "method": "session/saveProjection",
+        "description": "幂等保存一次上下文装配投影。",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "sessionId": {
+              "type": "string",
+              "minLength": 1
+            },
+            "buildId": {
+              "type": "string",
+              "minLength": 1
+            },
+            "turnId": {
+              "type": "string"
+            },
+            "system": {
+              "type": "string"
+            },
+            "messages": {
+              "type": "array",
+              "items": {
+                "type": "object"
+              }
+            }
+          },
+          "required": [
+            "sessionId",
+            "buildId"
+          ]
+        }
+      },
+      {
+        "method": "session/getProjection",
+        "description": "读取指定或最新上下文投影，支持分页。",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "sessionId": {
+              "type": "string",
+              "minLength": 1
+            },
+            "buildId": {
+              "type": "string"
+            },
+            "fromIdx": {
+              "type": "integer"
+            },
+            "limit": {
+              "type": "integer"
+            },
+            "full": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "sessionId"
+          ]
+        }
+      },
+      {
+        "method": "tools/executeTool",
+        "description": "执行 session_list、session_search 或 session_read 工具回调。",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string",
+              "enum": [
+                "session_list",
+                "session_search",
+                "session_read"
+              ]
+            },
+            "args": {
+              "type": "object",
+              "description": "search 需 query；read 需 sessionId，可含 fromSeq/limit；list 可含 includeSubagents。",
+              "properties": {
+                "query": {
+                  "type": "string"
+                },
+                "sessionId": {
+                  "type": "string"
+                },
+                "includeSubagents": {
+                  "type": "boolean"
+                },
+                "kinds": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "limit": {
+                  "type": "integer"
+                },
+                "fromSeq": {
+                  "type": "integer"
+                }
+              }
+            },
+            "rootPath": {
+              "type": "string"
+            },
+            "sessionId": {
+              "type": "string"
+            },
+            "turnId": {
+              "type": "string"
+            },
+            "callId": {
+              "type": "string"
+            },
+            "posture": {
+              "type": "string",
+              "enum": [
+                "ask",
+                "agent",
+                "editAll",
+                "fullAccess"
+              ]
+            },
+            "model": {
+              "type": "string"
+            },
+            "subagent": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "name",
+            "args"
+          ]
+        }
+      }
+    ],
+    "notifications": [
+      {
+        "method": "initialized",
+        "direction": "inbound",
+        "description": "生命周期：插件初始化完成，可开始读取配置和恢复状态。",
+        "schema": {
+          "type": "object",
+          "properties": {}
+        }
+      },
+      {
+        "method": "client/disconnected",
+        "direction": "inbound",
+        "description": "客户端断开后清理其详情和列表订阅。",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "id"
+          ]
+        }
+      },
+      {
+        "method": "session/publish",
+        "direction": "inbound",
+        "description": "接收生产者的业务通知信封，并按会话订阅定向分发。",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "routeSessionId": {
+              "type": "string",
+              "minLength": 1
+            },
+            "method": {
+              "type": "string",
+              "enum": [
+                "water/onSessionEvent",
+                "water/onApprovalRequested",
+                "water/onApprovalResolved"
+              ]
+            },
+            "params": {
+              "type": "object"
+            }
+          },
+          "required": [
+            "routeSessionId",
+            "method",
+            "params"
+          ]
+        }
+      },
+      {
+        "method": "session/onSessionEvent",
+        "direction": "outbound",
+        "description": "会话创建、配置、重命名或删除事件。",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "sessionId": {
+              "type": "string",
+              "minLength": 1
+            },
+            "kind": {
+              "type": "string",
+              "minLength": 1
+            },
+            "title": {
+              "type": "string"
+            },
+            "parentId": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "sessionId",
+            "kind"
+          ]
+        }
+      },
+      {
+        "method": "session/onListEvent",
+        "direction": "outbound",
+        "description": "会话列表订阅的增量 upsert、remove 或 approvalChanged 事件。",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "viewKey": {
+              "type": "string",
+              "minLength": 1
+            },
+            "subscriptionId": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            },
+            "epoch": {
+              "type": "integer"
+            },
+            "listSeq": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "kind": {
+              "type": "string",
+              "enum": [
+                "upsert",
+                "remove",
+                "approvalChanged"
+              ]
+            },
+            "reason": {
+              "type": "string"
+            },
+            "sessionId": {
+              "type": "string",
+              "minLength": 1
+            },
+            "session": {
+              "type": "object"
+            },
+            "approvalId": {
+              "type": "string"
+            },
+            "pending": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "viewKey",
+            "subscriptionId",
+            "epoch",
+            "listSeq",
+            "kind",
+            "reason",
+            "sessionId"
+          ]
+        }
+      },
+      {
+        "method": "water/onSessionEvent",
+        "direction": "outbound",
+        "description": "会话实时业务事件；kind 决定扩展载荷，经 session/publish 按会话分发。",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "sessionId": {
+              "type": "string",
+              "minLength": 1
+            },
+            "kind": {
+              "type": "string",
+              "minLength": 1
+            },
+            "taskId": {
+              "type": "string"
+            },
+            "subagentKind": {
+              "type": "string"
+            },
+            "subSessionId": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "outcome": {
+              "type": "string"
+            },
+            "stopReason": {
+              "type": "string"
+            },
+            "count": {
+              "type": "integer"
+            },
+            "todos": {
+              "type": "array",
+              "items": {
+                "type": "object"
+              }
+            }
+          },
+          "required": [
+            "sessionId",
+            "kind"
+          ]
+        }
+      },
+      {
+        "method": "water/onApprovalRequested",
+        "direction": "outbound",
+        "description": "工具执行等待审批，携带工具参数与风险摘要。",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "sessionId": {
+              "type": "string"
+            },
+            "approvalId": {
+              "type": "string",
+              "minLength": 1
+            },
+            "tool": {
+              "type": "string"
+            },
+            "argsSummary": {
+              "type": "string"
+            },
+            "args": {
+              "type": "object"
+            },
+            "risk": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "approvalId",
+            "tool",
+            "argsSummary",
+            "args",
+            "risk"
+          ]
+        }
+      },
+      {
+        "method": "water/onApprovalResolved",
+        "direction": "outbound",
+        "description": "会话审批已进入终态。",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "sessionId": {
+              "type": "string",
+              "minLength": 1
+            },
+            "approvalId": {
+              "type": "string",
+              "minLength": 1
+            },
+            "decision": {
+              "type": "string",
+              "enum": [
+                "allow",
+                "deny"
+              ]
+            },
+            "by": {
+              "type": "string"
+            },
+            "reason": {
+              "type": "string"
+            },
+            "ts": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "sessionId",
+            "approvalId",
+            "decision",
+            "by",
+            "reason",
+            "ts"
+          ]
+        }
+      },
+      {
+        "method": "water/onTurnStarted",
+        "direction": "outbound",
+        "description": "会话 turn 开始的时间线事件。",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "sessionId": {
+              "type": "string",
+              "minLength": 1
+            },
+            "eventSeq": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "turnId": {
+              "type": "string"
+            },
+            "kind": {
+              "type": "string",
+              "minLength": 1
+            },
+            "phase": {
+              "type": "string",
+              "enum": [
+                "started",
+                "delta",
+                "completed",
+                "snapshot"
+              ]
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "payload": {},
+            "ts": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "sessionId",
+            "eventSeq",
+            "kind",
+            "phase",
+            "revision",
+            "payload",
+            "ts"
+          ]
+        }
+      },
+      {
+        "method": "water/onTurnCompleted",
+        "direction": "outbound",
+        "description": "会话 turn 完成的时间线事件。",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "sessionId": {
+              "type": "string",
+              "minLength": 1
+            },
+            "eventSeq": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "turnId": {
+              "type": "string"
+            },
+            "kind": {
+              "type": "string",
+              "minLength": 1
+            },
+            "phase": {
+              "type": "string",
+              "enum": [
+                "started",
+                "delta",
+                "completed",
+                "snapshot"
+              ]
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "payload": {},
+            "ts": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "sessionId",
+            "eventSeq",
+            "kind",
+            "phase",
+            "revision",
+            "payload",
+            "ts"
+          ]
+        }
+      },
+      {
+        "method": "water/onItemStarted",
+        "direction": "outbound",
+        "description": "会话执行项开始的时间线事件。",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "sessionId": {
+              "type": "string",
+              "minLength": 1
+            },
+            "eventSeq": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "turnId": {
+              "type": "string"
+            },
+            "kind": {
+              "type": "string",
+              "minLength": 1
+            },
+            "phase": {
+              "type": "string",
+              "enum": [
+                "started",
+                "delta",
+                "completed",
+                "snapshot"
+              ]
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "payload": {},
+            "ts": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "sessionId",
+            "eventSeq",
+            "kind",
+            "phase",
+            "revision",
+            "payload",
+            "ts"
+          ]
+        }
+      },
+      {
+        "method": "water/onItemDelta",
+        "direction": "outbound",
+        "description": "会话执行项增量的时间线事件。",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "sessionId": {
+              "type": "string",
+              "minLength": 1
+            },
+            "eventSeq": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "turnId": {
+              "type": "string"
+            },
+            "kind": {
+              "type": "string",
+              "minLength": 1
+            },
+            "phase": {
+              "type": "string",
+              "enum": [
+                "started",
+                "delta",
+                "completed",
+                "snapshot"
+              ]
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "payload": {},
+            "ts": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "sessionId",
+            "eventSeq",
+            "kind",
+            "phase",
+            "revision",
+            "payload",
+            "ts"
+          ]
+        }
+      },
+      {
+        "method": "water/onItemCompleted",
+        "direction": "outbound",
+        "description": "会话执行项完成的时间线事件。",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "sessionId": {
+              "type": "string",
+              "minLength": 1
+            },
+            "eventSeq": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "turnId": {
+              "type": "string"
+            },
+            "kind": {
+              "type": "string",
+              "minLength": 1
+            },
+            "phase": {
+              "type": "string",
+              "enum": [
+                "started",
+                "delta",
+                "completed",
+                "snapshot"
+              ]
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "payload": {},
+            "ts": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "sessionId",
+            "eventSeq",
+            "kind",
+            "phase",
+            "revision",
+            "payload",
+            "ts"
+          ]
+        }
+      }
+    ]
+  },
+  "requires": [
+    {
+      "target": "#water-agent",
+      "methods": [
+        "agent/turn/start",
+        "agent/turn/steer",
+        "agent/turn/queue",
+        "agent/turn/queueRemove",
+        "agent/turn/interrupt",
+        "agent/turn/status",
+        "agent/checkpoint/list",
+        "agent/checkpoint/diff",
+        "agent/checkpoint/restore",
+        "agent/checkpoint/fileContent"
+      ],
+      "description": "turn 调度 + checkpoint 门面转发（2026-11-05 checkpoint 重构：引擎自 #water-tools 迁 agent，方法前缀 agent/checkpoint/*）；dependencies 单向纪律：仅 agent 声明依赖 session，本插件不反向声明——2026-09-17 评审 A3"
+    },
+    {
+      "target": "#water-guard",
+      "methods": [
+        "guard/resolve",
+        "guard/listPending"
+      ],
+      "description": "approval 门面转发"
+    },
+    {
+      "target": "#core-mq",
+      "methods": [
+        "mq/publish"
+      ],
+      "description": "账本 append 事件发布 #water-session/appended（topic 首段 # 前缀——plugin-mq validate_topic 约束）"
+    },
+    {
+      "target": "#core-workspace",
+      "methods": [
+        "workspace/getClientWorkspace"
+      ],
+      "description": "session/new / session/search 按客户端 routing_id 反查工作区 rootPath（M1a 起会话事件不再经 workspace/notifySession 投递——改为下方客户端直发授权）"
+    },
+    {
+      "target": "~^[^#]",
+      "methods": [
+        "water/onTurnStarted",
+        "water/onTurnCompleted",
+        "water/onItemStarted",
+        "water/onItemDelta",
+        "water/onItemCompleted",
+        "session/onSessionEvent",
+        "session/onListEvent",
+        "water/onSessionEvent",
+        "water/onApprovalRequested",
+        "water/onApprovalResolved"
+      ],
+      "description": "M1a 详情集合订阅直发：向 WS 用户名类别的认证客户端定向投递会话时间线与生命周期通知；M1b 列表订阅直发 session/onListEvent；M2 生产者收口（§7）追加 water/onSessionEvent（agent live 事件）与 water/onApprovalRequested/Resolved（tools/guard 审批，经 session/publish 分发）（方法列表与实际发送面一致；deny (本插件, 用户名) 可单点排除）"
+    },
+    {
+      "target": "~^#key-",
+      "methods": [
+        "water/onTurnStarted",
+        "water/onTurnCompleted",
+        "water/onItemStarted",
+        "water/onItemDelta",
+        "water/onItemCompleted",
+        "session/onSessionEvent",
+        "session/onListEvent",
+        "water/onSessionEvent",
+        "water/onApprovalRequested",
+        "water/onApprovalResolved"
+      ],
+      "description": "M1a 详情集合订阅直发：向 #key-* TCP 设备类别的认证客户端定向投递会话通知；M1b 列表订阅直发 session/onListEvent；M2 生产者收口（§7）追加 water/onSessionEvent 与 water/onApprovalRequested/Resolved（方法列表与实际发送面一致）"
+    },
+    {
+      "target": "#client-stdio",
+      "methods": [
+        "water/onTurnStarted",
+        "water/onTurnCompleted",
+        "water/onItemStarted",
+        "water/onItemDelta",
+        "water/onItemCompleted",
+        "session/onSessionEvent",
+        "session/onListEvent",
+        "water/onSessionEvent",
+        "water/onApprovalRequested",
+        "water/onApprovalResolved"
+      ],
+      "description": "M1a 详情集合订阅直发：向 stdio 桌面客户端（精确静态 target，§8.1 去除精确客户端 target 静态禁令）定向投递会话通知；M1b 列表订阅直发 session/onListEvent；M2 生产者收口（§7）追加 water/onSessionEvent 与 water/onApprovalRequested/Resolved"
+    },
+    {
+      "target": "#water-context",
+      "methods": [
+        "context/compact"
+      ],
+      "description": "session:replay 原子段元数据注册（context M2.5——账本数据唯一权威声明；执行在 context 管道）；手动压缩转发（session/compact busy 校验后 → context/compact）"
+    }
+  ],
+  "contributionPoints": ["tools"],
+  "contributionDir": "./contributes",
+  "ui": {
+  "leftIconBar": {
+    "top": [
+      {
+        "icon": "💧",
+        "title": "Water 会话",
+        "action": "view:water-sessions",
+        "order": 40
+      }
+    ],
+    "bottom": [
+      {
+        "icon": "🌊",
+        "title": "Water 活动",
+        "action": "view:water-activity",
+        "order": 40
+      }
+    ]
+  },
+  "rightIconBar": {
+    "top": [
+      {
+        "icon": "🧩",
+        "title": "Context 组装能力",
+        "action": "view:water-context",
+        "order": 40
+      }
+    ]
+  },
+  "views": [
+    {
+      "id": "scope-switcher",
+      "title": "会话范围切换",
+      "singleton": true,
+      "closable": false,
+      "component": "water/ScopeSwitcher.vue"
+    }
+  ],
+  "titleBar": {
+    "toolbar": [
+      {
+        "icon": "💧",
+        "title": "Water 会话",
+        "action": "view:water-sessions",
+        "order": 40
+      }
+    ],
+    "areas": {
+      "right": [
+        {
+          "id": "scope-switcher",
+          "viewId": "#water-session/scope-switcher",
+          "order": 50
+        }
+      ]
+    }
+  },
+    "statusBar": {
+      "right": [
+        {
+          "id": "water-status",
+          "viewId": "water-status",
+          "order": 10
+        }
+      ]
+    },
+    "commands": [
+      {
+        "id": "renameSession",
+        "title": "重命名会话",
+        "category": "water",
+        "method": "session/rename",
+        "prompt": {
+          "message": "会话「${context.title}」",
+          "hint": "输入新标题。",
+          "defaultValue": "${context.title}",
+          "param": "title",
+          "confirmText": "重命名"
+        }
+      },
+      {
+        "id": "forkSession",
+        "title": "⎇ 分叉新会话",
+        "category": "water",
+        "method": "session/fork"
+      },
+      {
+        "id": "deleteSession",
+        "title": "删除会话",
+        "category": "water",
+        "method": "session/delete",
+        "confirm": {
+          "message": "确定删除会话「${context.title}」？",
+          "hint": "消息记录软删，不可恢复显示。",
+          "confirmText": "删除"
+        }
+      }
+    ],
+    "contextMenus": {
+      "view/water-sessions/item/context": [
+        {
+          "command": "renameSession",
+          "group": "0_modify"
+        },
+        {
+          "command": "forkSession",
+          "group": "1_session"
+        },
+        {
+          "command": "deleteSession",
+          "group": "2_danger"
+        }
+      ]
+    }
+  },
+  "config": {
+    "executable": "./target/debug/water-session",
+    "args": [],
+    "env": {}
+  }
+}

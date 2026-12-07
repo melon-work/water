@@ -1,0 +1,82 @@
+could not get driver version for /dev/input/mouse3, Not a typewriter
+could not get driver version for /dev/input/mouse0, Not a typewriter
+could not get driver version for /dev/input/mice, Not a typewriter
+could not get driver version for /dev/input/mouse2, Not a typewriter
+could not get driver version for /dev/input/mouse1, Not a typewriter
+add device 1: /dev/input/event9
+  name:     "uinput-fpc"
+  events:
+    KEY (0001): KEY_KPENTER           KEY_LEFT              KEY_RIGHT            
+  input props:
+    <none>
+add device 2: /dev/input/event8
+  name:     "msm8996-tasha-mtp-snd-card Button Jack"
+  events:
+    KEY (0001): KEY_MEDIA             BTN_1                 BTN_2                 BTN_3                
+                BTN_4                 BTN_5                 BTN_6                 BTN_7                
+  input props:
+    INPUT_PROP_ACCELEROMETER
+add device 3: /dev/input/event7
+  name:     "msm8996-tasha-mtp-snd-card Headset Jack"
+  events:
+    SW  (0005): SW_HEADPHONE_INSERT   SW_MICROPHONE_INSERT  SW_LINEOUT_INSERT     SW_JACK_PHYSICAL_INS    
+                SW_MUTE_DEVICE        SW_PEN_INSERTED       0010                  0011                 
+  input props:
+    <none>
+add device 4: /dev/input/event4
+  name:     "hbtp_vm"
+  events:
+    KEY (0001): BTN_MOUSE             BTN_RIGHT            
+    REL (0002): REL_X                 REL_Y                
+  input props:
+    INPUT_PROP_DIRECT
+add device 5: /dev/input/event1
+  name:     "qbt1000_key_input"
+  events:
+    KEY (0001): KEY_HOMEPAGE          BTN_TOUCH            
+    ABS (0003): ABS_X                 : value 0, min 0, max 1000, fuzz 0, flat 0, resolution 0
+                ABS_Y                 : value 0, min 0, max 1000, fuzz 0, flat 0, resolution 0
+  input props:
+    <none>
+add device 6: /dev/input/event0
+  name:     "qpnp_pon"
+  events:
+    KEY (0001): KEY_VOLUMEDOWN        KEY_POWER            
+  input props:
+    INPUT_PROP_ACCELEROMETER
+add device 7: /dev/input/event6
+  name:     "pwm-ir"
+  events:
+    MSC (0004): MSC_SCAN             
+  input props:
+    <none>
+add device 8: /dev/input/event5
+  name:     "gpio-keys"
+  events:
+    KEY (0001): KEY_HOME              KEY_VOLUMEUP          02fe                 
+    SW  (0005): SW_LID               
+  input props:
+    <none>
+add device 9: /dev/input/event3
+  name:     "synaptics_dsx_stylus"
+  events:
+    KEY (0001): BTN_DIGI              BTN_TOUCH            
+    ABS (0003): ABS_X                 : value 0, min 0, max 1079, fuzz 0, flat 0, resolution 0
+                ABS_Y                 : value 0, min 0, max 1919, fuzz 0, flat 0, resolution 0
+  input props:
+    INPUT_PROP_DIRECT
+add device 10: /dev/input/event2
+  name:     "synaptics_dsx"
+  events:
+    KEY (0001): KEY_HOME              KEY_MENU              KEY_WAKEUP            KEY_BACK             
+                BTN_TOOL_FINGER       BTN_TOUCH            
+    ABS (0003): ABS_X                 : value 0, min 0, max 1079, fuzz 0, flat 0, resolution 0
+                ABS_Y                 : value 0, min 0, max 1919, fuzz 0, flat 0, resolution 0
+                ABS_MT_SLOT           : value 0, min 0, max 9, fuzz 0, flat 0, resolution 0
+                ABS_MT_TOUCH_MAJOR    : value 0, min 0, max 255, fuzz 0, flat 0, resolution 0
+                ABS_MT_TOUCH_MINOR    : value 0, min 0, max 255, fuzz 0, flat 0, resolution 0
+                ABS_MT_POSITION_X     : value 0, min 0, max 1079, fuzz 0, flat 0, resolution 0
+                ABS_MT_POSITION_Y     : value 0, min 0, max 1919, fuzz 0, flat 0, resolution 0
+                ABS_MT_TRACKING_ID    : value 0, min 0, max 65535, fuzz 0, flat 0, resolution 0
+  input props:
+    INPUT_PROP_DIRECT

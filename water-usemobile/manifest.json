@@ -1,0 +1,185 @@
+{
+  "id": "#water-usemobile",
+  "name": "Water Use Mobile",
+  "version": "0.1.0",
+  "description": "AI mobile use：经 adb 连接的 Android 手机截屏（≤1920 缩放 + 坐标参照叠加 + 物理坐标回映射）+ 触摸/滑动/文本/按键注入（input）+ 控件树 dump（uiautomator）+ per-serial 输入闩（mobile_* 工具面，设计 §3 P1；v1 纯 adb 原生命令，免 root 免手机装 APK）",
+  "type": "plugin-stdio",
+  "start_order": 113,
+  "enabled": true,
+  "provides": {
+    "requests": [
+      {
+        "method": "tools/executeTool",
+        "description": "执行 mobile_* 工具回调。",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string",
+              "description": "mobile_* 工具名。"
+            },
+            "args": {
+              "type": "object"
+            },
+            "rootPath": {
+              "type": "string"
+            },
+            "sessionId": {
+              "type": "string"
+            },
+            "turnId": {
+              "type": "string"
+            },
+            "callId": {
+              "type": "string"
+            },
+            "posture": {
+              "type": "string",
+              "enum": [
+                "ask",
+                "agent",
+                "editAll",
+                "fullAccess"
+              ]
+            },
+            "model": {
+              "type": "string"
+            },
+            "subagent": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "name"
+          ]
+        }
+      },
+      {
+        "method": "initialize",
+        "description": "生命周期：返回插件能力自述。",
+        "schema": {
+          "type": "object",
+          "properties": {}
+        }
+      },
+      {
+        "method": "health/ping",
+        "description": "生命周期：健康检查。",
+        "schema": {
+          "type": "object",
+          "properties": {}
+        }
+      },
+      {
+        "method": "shutdown",
+        "description": "生命周期：优雅退出。",
+        "schema": {
+          "type": "object",
+          "properties": {}
+        }
+      },
+      {
+        "method": "mobile/devices",
+        "description": "枚举可用移动设备。",
+        "schema": {
+          "type": "object",
+          "properties": {}
+        }
+      },
+      {
+        "method": "mobile/liveFrame",
+        "description": "读取移动设备实时内存帧预览。",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "serial": {
+              "type": "string"
+            },
+            "maxWidth": {
+              "type": "integer",
+              "minimum": 240,
+              "maximum": 1080
+            },
+            "overlay": {
+              "type": "boolean"
+            }
+          }
+        }
+      },
+      {
+        "method": "mobile/lastShot",
+        "description": "读取会话最近一次截图引用；缺省 sessionId 会查询 nosession。",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "sessionId": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      {
+        "method": "mobile/readShot",
+        "description": "从截图缓存白名单读取指定截图。",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "path": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "path"
+          ]
+        }
+      }
+    ],
+    "notifications": [
+      {
+        "method": "initialized",
+        "direction": "inbound",
+        "description": "生命周期：插件初始化完成，可开始读取配置和恢复状态。",
+        "schema": {
+          "type": "object",
+          "properties": {}
+        }
+      }
+    ]
+  },
+  "ui": {
+    "views": [
+      {
+        "id": "usemobile-live",
+        "title": "Water Use Mobile",
+        "icon": "📺",
+        "component": "water/WaterUsemobileView.vue",
+        "singleton": true,
+        "closable": true,
+        "defaultTarget": "right",
+        "showHeader": true
+      }
+    ],
+    "rightIconBar": {
+      "top": [
+        {
+          "icon": "📺",
+          "title": "手机实时预览",
+          "action": "view:#water-usemobile/usemobile-live",
+          "order": 42
+        }
+      ]
+    }
+  },
+  "requires": [],
+  "contributionPoints": [
+    "tools",
+    "agents"
+  ],
+  "contributionDir": "./contributes",
+  "config": {
+    "executable": "./target/debug/water-usemobile",
+    "args": [],
+    "env": {}
+  }
+}

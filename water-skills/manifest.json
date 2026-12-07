@@ -1,0 +1,294 @@
+{
+  "id": "#water-skills",
+  "name": "Water Skills",
+  "version": "0.1.0",
+  "description": "Water instruction capabilities: contributed (contributes/skills tree entries) + project/user skill catalog, on-demand load, per-skill disable; skill_use tool via #water-tools",
+  "type": "plugin-stdio",
+  "start_order": 112,
+  "enabled": true,
+  "dependencies": [
+    "#water-tools"
+  ],
+  "provides": {
+    "requests": [
+      {
+        "method": "skills/catalog",
+        "description": "列出指定工作区可用技能及上下文目录段。",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "rootPath": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "rootPath"
+          ]
+        }
+      },
+      {
+        "method": "skills/load",
+        "description": "按名称加载技能正文。",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string",
+              "minLength": 1
+            },
+            "rootPath": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "name"
+          ]
+        }
+      },
+      {
+        "method": "skills/status",
+        "description": "读取技能来源、遮蔽、禁用与成本状态。",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "rootPath": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      {
+        "method": "skills/setDisabled",
+        "description": "按名称禁用或恢复技能。",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string",
+              "minLength": 1
+            },
+            "disabled": {
+              "type": "boolean"
+            },
+            "rootPath": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "name",
+            "disabled"
+          ]
+        }
+      },
+      {
+        "method": "skills/executeTool",
+        "description": "执行 skill_use 工具回调。",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "const": "skill_use"
+            },
+            "args": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": [
+                "name"
+              ]
+            },
+            "rootPath": {
+              "type": "string"
+            },
+            "sessionId": {
+              "type": "string"
+            },
+            "turnId": {
+              "type": "string"
+            },
+            "callId": {
+              "type": "string"
+            },
+            "posture": {
+              "type": "string",
+              "enum": [
+                "ask",
+                "agent",
+                "editAll",
+                "fullAccess"
+              ]
+            },
+            "model": {
+              "type": "string"
+            },
+            "subagent": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "name",
+            "args"
+          ]
+        }
+      },
+      {
+        "method": "contextSection/render",
+        "description": "渲染 skills:catalog 上下文段。",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "sectionId": {
+              "type": "string"
+            },
+            "sessionId": {
+              "type": "string"
+            },
+            "rootPath": {
+              "type": "string"
+            },
+            "agentTarget": {
+              "type": "string"
+            },
+            "fileOps": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "params": {
+              "type": "object"
+            }
+          }
+        }
+      }
+    ],
+    "notifications": [
+      {
+        "method": "initialized",
+        "direction": "inbound",
+        "description": "生命周期：插件初始化完成，可开始读取配置和恢复状态。",
+        "schema": {
+          "type": "object",
+          "properties": {}
+        }
+      },
+      {
+        "method": "plugin/stateChanged",
+        "direction": "inbound",
+        "description": "插件运行状态变化。",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "state": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "id",
+            "state"
+          ]
+        }
+      },
+      {
+        "method": "contributionsChanged",
+        "direction": "inbound",
+        "description": "贡献条目启用状态变化，接收方应刷新相关贡献目录。",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "contributor": {
+              "type": "string"
+            },
+            "extensionPoint": {
+              "type": "string"
+            },
+            "id": {
+              "type": "string"
+            },
+            "enabled": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "contributor",
+            "extensionPoint",
+            "id",
+            "enabled"
+          ]
+        }
+      }
+    ]
+  },
+  "requires": [
+    {
+      "target": "#core-info",
+      "methods": [
+        "info/contributions"
+      ],
+      "description": "skills 贡献目录聚合供给（v1.1 树形条目：contributes/skills 装载与重聚，任意 Running 贡献者）"
+    },
+    {
+      "target": "#core-config",
+      "methods": [
+        "config/get",
+        "config/set"
+      ],
+      "description": "per-skill disable 落盘（private section skills——按名禁用名单）"
+    }
+  ],
+  "contributionPoints": ["skills"],
+  "contributionDir": "./contributes",
+  "ui": {
+    "views": [
+      {
+        "id": "skills-panel",
+        "title": "Water 技能",
+        "icon": "⚡",
+        "component": "water/WaterSkillsView.vue",
+        "singleton": true,
+        "closable": true,
+        "defaultTarget": "left",
+        "showHeader": true,
+        "headerActions": [
+          {
+            "id": "refresh",
+            "icon": "↻",
+            "tooltip": "刷新"
+          }
+        ]
+      },
+      {
+        "id": "skill-detail",
+        "title": "技能详情",
+        "component": "water/WaterSkillDetailView.vue",
+        "singleton": false,
+        "closable": true,
+        "defaultTarget": "main",
+        "showHeader": true
+      }
+    ],
+    "leftIconBar": {
+      "top": [
+        {
+          "icon": "⚡",
+          "title": "Water 技能",
+          "action": "view:#water-skills/skills-panel",
+          "order": 44
+        }
+      ]
+    }
+  },
+  "config": {
+    "executable": "./target/debug/water-skills",
+    "args": [],
+    "env": {}
+  }
+}

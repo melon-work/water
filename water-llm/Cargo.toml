@@ -1,0 +1,30 @@
+[package]
+name = "water-llm"
+version = "0.1.0"
+edition = "2021"
+description = "Melon Work external plugin: LLM provider pool, credentials custody and usage accounting (#water-llm)"
+
+[dependencies]
+melon-protocol = { path = "../../melon-rpc/rust/melon-protocol" }
+melon-rpc = { path = "../../melon-rpc/rust/melon-rpc" }
+tokio = { version = "1", features = ["full"] }
+tokio-util = { version = "0.7", features = ["codec"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+bytes = "1"
+futures = "0.3"
+dashmap = "6"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["fmt", "env-filter"] }
+uuid = { version = "1", features = ["v4"] }
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "stream", "json"] }
+chrono = { version = "0.4", features = ["serde"] }
+async-trait = "0.1"
+# wire 图片装载（设计 未公开的设计文档 §2.2 L4）：仅 png+jpeg 解码所需，控制编译量
+image = { version = "0.25", default-features = false, features = ["jpeg", "png"] }
+base64 = "0.22"
+
+[dev-dependencies]
+tempfile = "3"
+# 测试接缝：替对端回终态帧（melon-rpc 的 test-support）
+melon-rpc = { path = "../../melon-rpc/rust/melon-rpc", features = ["test-support"] }

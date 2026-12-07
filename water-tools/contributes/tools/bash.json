@@ -1,0 +1,38 @@
+{
+  "name": "bash",
+  "description": "执行 shell 命令（cmd/bash，120s 默认超时，60KB 截断；background:true 转后台立即返回 jobId）。无目录会话照常可用（工作目录为进程默认，命令可用 cd/绝对路径）。",
+  "parametersSchema": {
+    "type": "object",
+    "properties": {
+      "command": {
+        "type": "string",
+        "description": "完整命令行"
+      },
+      "timeoutSecs": {
+        "type": "integer",
+        "description": "从进程启动算硬超时（前台默认 120；后台显式值必须生效，缺省用 maxBackgroundRuntimeSecs=86400；超 30 分钟需审批）"
+      },
+      "background": {
+        "type": "boolean",
+        "description": "后台执行（默认 false）：立即返回 jobId，不阻塞 turn；用 bash_output 取增量输出（记住返回的 next 游标）、bash_stop 终止"
+      },
+      "foregroundWaitSecs": {
+        "type": "integer",
+        "minimum": 0,
+        "description": "可选前台软等待秒数：到期复用原终端转后台并返回 running jobId，不 kill、不重复 create；timeoutSecs 硬超时继续有效"
+      },
+      "resumeOnComplete": {
+        "type": "boolean",
+        "description": "后台任务完成通知是否请求 agent 恢复会话（缺省 false；仅随通知透传）"
+      }
+    },
+    "required": [
+      "command"
+    ]
+  },
+  "risk": {
+    "level": "b",
+    "refineable": true
+  },
+  "version": "0.1.0"
+}

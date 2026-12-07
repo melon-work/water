@@ -1,0 +1,78 @@
+{
+  "name": "task",
+  "description": "派生子代理执行独立子任务。缺省（contextMode=isolated）子代理在独立会话里工作，看不到本会话历史——需要它承接的决策、证据与约束写进 handoff；子代理会被告知父会话 id，可按需自行查阅。contextMode=fork（仅当目标 agent 声明了该能力，见 agent/list 的 allowedContextModes）：子会话承接本会话已完成 turn 的历史快照，适合方案已在之前对话里确认后的实现；当前这一轮的内容不在快照里，任务书仍须写明当前目标与本轮关键发现。同步（缺省）：阻塞等待产出回流。后台（background=true）：立即返回 taskId，可继续其他工作，完成后有 taskDone 事件推送、随时 task_output 查询——适合并行多路探索/长任务。无专用代理匹配时派 general-purpose（全工具面兜底）；只读探索派 explore。子代理若在需要用户拍板的岔路口暂停，结果以「【待主代理确认】」开头并附问题与选项——把问题转达用户确认（任务书已授权你自决的可直接决定）后，用 task_resume 把决定送回该子会话。",
+  "parametersSchema": {
+    "type": "object",
+    "properties": {
+      "type": {
+        "type": "string",
+        "description": "agent 名——短名或全 id 均可。出厂可派生：general-purpose、explore、plan-spawned、review-spawned、diagnose（审查派 review-spawned；review、plan、office 是会话级定义，不可派生）。任意在册 spawned agent 可派生，agent/list 可查"
+      },
+      "task": {
+        "type": "string",
+        "description": "子任务目标（含目标区域/文件范围，越具体越好）"
+      },
+      "contextMode": {
+        "type": "string",
+        "enum": [
+          "isolated",
+          "fork"
+        ],
+        "description": "派生上下文模式（可选，缺省 isolated）。fork：子会话承接本会话已完成 turn 的历史快照——仅当目标 agent 的 allowedContextModes 含 fork；当前这一轮的内容不在快照里"
+      },
+      "background": {
+        "type": "boolean",
+        "description": "后台派发（缺省 false 同步阻塞）；true 时立即返回 taskId，用 task_output 查询结果"
+      },
+      "handoff": {
+        "type": "object",
+        "description": "结构化交接（可选，不替代 task）。已确认的决策必须在这里显式写出——子代理凭父会话只能查阅过程与证据。task 加 handoff 全文上限 16000 字符，超限报错不截断。",
+        "additionalProperties": false,
+        "properties": {
+          "decisions": {
+            "type": "array",
+            "items": { "type": "string" },
+            "description": "已确认的决策与取舍（含被否掉的方案及原因）"
+          },
+          "files": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "path": { "type": "string", "description": "文件路径" },
+                "note": { "type": "string", "description": "一句话说明：用途或入口位置" }
+              },
+              "required": [ "path" ]
+            },
+            "description": "相关文件"
+          },
+          "evidence": {
+            "type": "array",
+            "items": { "type": "string" },
+            "description": "调查证据（具体到 文件:行号 或命令输出）"
+          },
+          "constraints": {
+            "type": "array",
+            "items": { "type": "string" },
+            "description": "约束（不得改动、必须保持的契约）"
+          },
+          "acceptance": {
+            "type": "array",
+            "items": { "type": "string" },
+            "description": "验收标准（怎样算完成）"
+          }
+        }
+      }
+    },
+    "required": [
+      "type",
+      "task"
+    ]
+  },
+  "risk": {
+    "level": "b",
+    "refineable": true
+  },
+  "version": "1.4.0"
+}

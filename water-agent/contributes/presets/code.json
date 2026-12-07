@@ -1,0 +1,45 @@
+{
+  "name": "code",
+  "version": "1.0.0",
+  "description": "默认编码会话装配（M2.5 由 context 内置迁 water-agent 贡献）",
+  "assembly": {
+    "sections": {
+      "agentsMdCap": 1000,
+      "instructionFiles": ["AGENTS.md"],
+      "skills": true,
+      "memory": true
+    },
+    "replay": {
+      "keepLastDiv": 3,
+      "keepLastMin": 2,
+      "summarizer": true,
+      "agingK": 3,
+      "agingMinTokens": 256,
+      "agingTools": ["read", "glob", "grep"]
+    },
+    "budget": {
+      "system": 3500,
+      "historyFloor": 1000
+    },
+    "gate": {
+      "anchorThresholdPct": 85,
+      "shrinkPerMille": 800
+    }
+  },
+  "tunables": [
+    { "name": "systemBudget", "type": "number", "default": 3500, "appliesTo": "budget.system" },
+    { "name": "historyFloor", "type": "number", "default": 1000, "appliesTo": "budget.historyFloor" },
+    { "name": "agentsMdCap", "type": "number", "default": 1000, "appliesTo": "sections.agentsMdCap" },
+    { "name": "keepLastDiv", "type": "number", "default": 3, "appliesTo": "replay.keepLastDiv" },
+    { "name": "keepLastMin", "type": "number", "default": 2, "appliesTo": "replay.keepLastMin" },
+    { "name": "agingK", "type": "number", "default": 3, "appliesTo": "replay.agingK" },
+    { "name": "agingMinTokens", "type": "number", "default": 256, "appliesTo": "replay.agingMinTokens" },
+    { "name": "anchorThresholdPct", "type": "number", "default": 85, "appliesTo": "gate.anchorThresholdPct" },
+    { "name": "shrinkPerMille", "type": "number", "default": 800, "appliesTo": "gate.shrinkPerMille" },
+    { "name": "skillsEnabled", "type": "boolean", "default": true, "appliesTo": "sections.skills" },
+    { "name": "memoryEnabled", "type": "boolean", "default": true, "appliesTo": "sections.memory" },
+    { "name": "summarizer", "type": "boolean", "default": true, "appliesTo": "replay.summarizer" },
+    { "name": "agingTools", "type": "string[]", "default": ["read", "glob", "grep"], "appliesTo": "replay.agingTools" },
+    { "name": "instructionFiles", "type": "string[]", "default": ["AGENTS.md"], "appliesTo": "sections.instructionFiles" }
+  ]
+}

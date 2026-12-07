@@ -1,0 +1,39 @@
+{
+  "name": "todo_write",
+  "description": "维护本会话的任务清单（全量覆写）——清单进度实时显示在用户界面，是用户跟踪任务进展的窗口，多步任务请主动使用：①约 3 步以上的任务，动手前先建清单；②开始做某一项前，先把它标为 in_progress（同一时刻仅一项）；③每完成一项立即调用本工具更新（该项标 completed、下一项标 in_progress）——逐项实时上报，禁止攒到任务末尾一次性写完（用户会误以为卡死）；④真正做完才标 completed，受阻或部分完成时如实保留状态并在回复中说明；⑤全部完成或任务取消时传空数组清空。简单任务（1-2 步）不必使用。",
+  "parametersSchema": {
+    "type": "object",
+    "properties": {
+      "items": {
+        "type": "array",
+        "description": "完整任务清单（全量覆写，非增量——每次提交当前全部条目）",
+        "items": {
+          "type": "object",
+          "properties": {
+            "content": {
+              "type": "string",
+              "description": "任务项描述（一句话）"
+            },
+            "status": {
+              "type": "string",
+              "enum": ["pending", "in_progress", "completed"],
+              "description": "状态（缺省 pending）；同一时刻至多一项 in_progress"
+            },
+            "priority": {
+              "type": "string",
+              "enum": ["high", "medium", "low"],
+              "description": "优先级（缺省 medium）"
+            }
+          },
+          "required": ["content"]
+        }
+      }
+    },
+    "required": ["items"]
+  },
+  "risk": {
+    "level": "a",
+    "refineable": false
+  },
+  "version": "1.0.0"
+}

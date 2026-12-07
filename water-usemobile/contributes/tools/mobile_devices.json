@@ -1,0 +1,14 @@
+{
+  "name": "mobile_devices",
+  "description": "枚举经 adb 连接的 Android 手机清单：serial/连接状态/型号/分辨率。state ∈ device（可用）/unauthorized（待手机上确认 USB 调试授权弹窗）/offline（失联）；白名单外状态透传原文。unauthorized/offline 设备的 model/product/分辨率缺省（属性查询需授权后可用）。serial 含 USB（如 49ec52f0）与无线调试 tcp（如 192.168.1.5:5555）两种形态；多台设备时后续工具须显式传 serial。纯枚举，不采集屏幕内容。",
+  "parametersSchema": {
+    "type": "object",
+    "properties": {},
+    "additionalProperties": false
+  },
+  "risk": {
+    "level": "a",
+    "refineable": true
+  },
+  "version": "0.1.0"
+}

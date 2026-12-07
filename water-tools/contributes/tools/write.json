@@ -1,0 +1,25 @@
+{
+  "name": "write",
+  "description": "写入文件（整文件覆盖；文件不存在即创建，父目录须已存在——不存在时报错引导核对路径层级）。绝对路径任何时候可用（工作区外写入经审批放行）；相对路径以会话目录为锚。",
+  "parametersSchema": {
+    "type": "object",
+    "properties": {
+      "path": {
+        "type": "string",
+        "description": "文件路径（绝对路径，或会话目录相对路径）"
+      },
+      "content": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "path",
+      "content"
+    ]
+  },
+  "risk": {
+    "level": "b",
+    "refineable": true
+  },
+  "version": "0.1.0"
+}

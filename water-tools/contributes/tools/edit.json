@@ -1,0 +1,29 @@
+{
+  "name": "edit",
+  "description": "编辑文件（search_replace：精确替换唯一匹配段）。绝对路径任何时候可用；相对路径以会话目录为锚。",
+  "parametersSchema": {
+    "type": "object",
+    "properties": {
+      "path": {
+        "type": "string",
+        "description": "文件路径（绝对路径，或会话目录相对路径）"
+      },
+      "old_string": {
+        "type": "string"
+      },
+      "new_string": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "path",
+      "old_string",
+      "new_string"
+    ]
+  },
+  "risk": {
+    "level": "b",
+    "refineable": true
+  },
+  "version": "0.1.0"
+}

@@ -1,0 +1,68 @@
+{
+  "name": "subagent_request_input",
+  "description": "子代理专用：任务进行到需要人工确认的岔路口时，向主代理请求决定并暂停本轮。适用：存在多种可行方案且任务书没有授权你自选、需要用户拍板的取舍（改不改接口、迁移范围、是否删除数据）、关键前提无法自行查证。不适用：能靠读代码/查文档自行查清的问题（先自行查阅）；只需把「未决事项」写进报告即可的收尾场景（直接写报告）。调用后本轮立即结束（不会再继续执行工具），问题经主代理转达用户；决定会作为新任务消息送回本会话，届时你在已有上下文上继续——所以 summary 里写清已完成的部分与当前进度。kind=choice 须给 2–4 个互斥选项（id 用于回传所选）；kind=confirm 用于「是否继续」；kind=input 用于需要用户给出具体值（路径、名称、口径）。主代理不可调用。",
+  "parametersSchema": {
+    "type": "object",
+    "properties": {
+      "summary": {
+        "type": "string",
+        "description": "请求摘要（给主代理看）：已完成什么、卡在哪里、需要决定什么——一两句话，不超过 1000 字符"
+      },
+      "kind": {
+        "type": "string",
+        "enum": ["choice", "confirm", "input"],
+        "description": "问题类型：choice=在选项中选择；confirm=是否确认/继续；input=需要用户给出具体内容"
+      },
+      "title": {
+        "type": "string",
+        "description": "一句话问题（不超过 300 字符）——用户最先看到的一行"
+      },
+      "context": {
+        "type": "string",
+        "description": "可选背景：为什么需要现在决定、各选项的来由（不超过 2000 字符）"
+      },
+      "options": {
+        "type": "array",
+        "description": "kind=choice 必填：2–4 个选项",
+        "items": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "description": "选项标识（简短、唯一，用于回传所选，如 a / migrate / drop）"
+            },
+            "label": {
+              "type": "string",
+              "description": "选项名（给用户看，如「渐进迁移」）"
+            },
+            "description": {
+              "type": "string",
+              "description": "可选：该选项的含义、影响或代价"
+            }
+          },
+          "required": ["id", "label"]
+        }
+      },
+      "multiSelect": {
+        "type": "boolean",
+        "description": "kind=choice 时可选：允许多选（缺省 false 单选；confirm/input 忽略此项）"
+      },
+      "allowFreeText": {
+        "type": "boolean",
+        "description": "可选：允许用户在选项之外自由补充（缺省 false）"
+      },
+      "recommendedOptionId": {
+        "type": "string",
+        "description": "可选：你的推荐选项 id（须是 options 之一）——你已倾向某个选项时标出，主代理可直接采纳"
+      }
+    },
+    "required": ["summary", "kind", "title"]
+  },
+  "risk": {
+    "level": "a",
+    "refineable": false
+  },
+  "effect": "readOnly",
+  "audience": "subagent",
+  "version": "1.0.0"
+}

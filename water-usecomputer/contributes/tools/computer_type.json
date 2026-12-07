@@ -1,0 +1,29 @@
+{
+  "name": "computer_type",
+  "description": "输入文本（unicode 直发，天然过 IME——适用于任意键盘布局与中文；快捷键请用 computer_key）。无坐标语义、不依赖截图上下文；默认执行后自动回传新截图。",
+  "parametersSchema": {
+    "type": "object",
+    "properties": {
+      "text": {
+        "type": "string",
+        "description": "要输入的文本（unicode，不能含 NUL 字符）"
+      },
+      "screenshotAfter": {
+        "type": "boolean",
+        "description": "执行后自动回传新截图（默认 true）"
+      },
+      "delayMs": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 5000,
+        "description": "动作后等待 UI 稳定的延迟毫秒数（默认 0，上限 5000）"
+      }
+    },
+    "required": ["text"]
+  },
+  "risk": {
+    "level": "c",
+    "refineable": true
+  },
+  "version": "0.1.0"
+}

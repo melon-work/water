@@ -1,0 +1,26 @@
+{
+  "name": "glob",
+  "description": "按 glob 模式列出文件（≤200 条）。缺省搜索会话目录；path 参数指定起点（无目录会话必须给绝对 path）。",
+  "parametersSchema": {
+    "type": "object",
+    "properties": {
+      "pattern": {
+        "type": "string",
+        "description": "glob 模式（** 跨目录，* 段内任意）"
+      },
+      "path": {
+        "type": "string",
+        "description": "搜索起点（可选；缺省会话目录；无目录会话必须给绝对路径）"
+      }
+    },
+    "required": [
+      "pattern"
+    ]
+  },
+  "risk": {
+    "level": "a",
+    "refineable": true
+  },
+  "effect": "readOnly",
+  "version": "0.1.0"
+}

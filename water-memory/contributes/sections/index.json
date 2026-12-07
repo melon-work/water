@@ -1,0 +1,11 @@
+{
+  "id": "memory:index",
+  "version": "1.0.0",
+  "description": "长期记忆索引段（<memory> 壳内索引行）",
+  "injection": "system",
+  "cacheHint": "stable",
+  "renderer": "rpc",
+  "order": 40,
+  "defaultCap": 1500,
+  "overflow": "truncate-tail"
+}

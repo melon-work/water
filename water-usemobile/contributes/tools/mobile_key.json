@@ -1,0 +1,56 @@
+{
+  "name": "mobile_key",
+  "description": "按键：keys 数组按序逐个发送（每次调用即 down-up 单键，无组合键/按住语义）。back=返回 / home=回桌面 / recents=最近任务 / enter=确认 / wakeup=唤醒屏幕（灭屏恢复一律用 wakeup，power 仅用于灭屏——keyevent 26 不具备可靠唤醒语义）。dpad_* 为方向键、volume_* 音量、tab/del/escape 同桌面语义。无坐标语义、不依赖截图上下文；执行成功后默认自动回传新截图。serial 省略=会话绑定或唯一连接设备。",
+  "parametersSchema": {
+    "type": "object",
+    "properties": {
+      "keys": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "enum": [
+            "back",
+            "home",
+            "recents",
+            "enter",
+            "menu",
+            "dpad_up",
+            "dpad_down",
+            "dpad_left",
+            "dpad_right",
+            "volume_up",
+            "volume_down",
+            "power",
+            "wakeup",
+            "tab",
+            "del",
+            "escape"
+          ]
+        },
+        "minItems": 1,
+        "description": "键名序列（按序逐键发送；支持键表见枚举）"
+      },
+      "serial": {
+        "type": "string",
+        "description": "目标设备 serial（省略=会话绑定或唯一连接设备）"
+      },
+      "screenshotAfter": {
+        "type": "boolean",
+        "description": "执行后自动回传新截图（默认 true）"
+      },
+      "delayMs": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 5000,
+        "description": "动作后等待 UI 稳定的延迟毫秒数（默认 0，上限 5000）"
+      }
+    },
+    "required": ["keys"],
+    "additionalProperties": false
+  },
+  "risk": {
+    "level": "c",
+    "refineable": true
+  },
+  "version": "0.1.0"
+}

@@ -1,0 +1,32 @@
+{
+  "name": "code",
+  "version": "1.0.0",
+  "description": "主编程 agent（直接执行风格）：全工具面 + code preset 装配，亲自完成不做分派协调——适合明确的小范围改动与连续精细迭代；缺省 orchestrator 为协调风格",
+  "kind": "json",
+  "visibility": "session",
+  "persona": "",
+  "context": {
+    "preset": "code"
+  },
+  "tools": {
+    "allow": [],
+    "deny": []
+  },
+  "loop": {
+    "mode": "agentic",
+    "maxTurns": 50,
+    "oscillation": 5,
+    "handoffPerMille": 800
+  },
+  "approval": "auto",
+  "defaultModel": "",
+  "spawn": [
+    "water:general-purpose",
+    "water:explore",
+    "water:review",
+    "water:diagnose",
+    "water-usecomputer:computer-spawned",
+    "water-usemobile:mobile-spawned"
+  ],
+  "ledger": "shared"
+}

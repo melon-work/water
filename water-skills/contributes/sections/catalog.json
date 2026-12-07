@@ -1,0 +1,11 @@
+{
+  "id": "skills:catalog",
+  "version": "1.0.0",
+  "description": "Skill 清单段（available-skills）",
+  "injection": "system",
+  "cacheHint": "stable",
+  "renderer": "rpc",
+  "order": 30,
+  "defaultCap": 500,
+  "overflow": "degrade"
+}

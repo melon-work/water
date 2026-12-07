@@ -1,0 +1,30 @@
+{
+  "name": "task_resume",
+  "description": "让已有子会话续作：在同一子会话里追加新任务，子代理保留该会话的全部历史（上次的任务、读过的文件、工具结果、报告），不必重新调查。适用：回传人工确认的决定（task 结果以「【待主代理确认】」开头时——把用户或你确认后的选择写成明确指令，如「采用方案 a，理由…」）；带审查意见返工；连续编码；子代理报告「上下文不足」后补充说明。子会话 id 取自 task 结果末尾尾注的「子会话：」一行。目标必须是当前会话派生的子会话且已结束，正在执行时会被拒绝；子代理本身不能调用。同步（缺省）：阻塞等待产出回流。后台（background=true）：立即返回 taskId，可继续其他工作，完成后有 taskDone 事件推送、随时 task_output 查询。",
+  "parametersSchema": {
+    "type": "object",
+    "properties": {
+      "sessionId": {
+        "type": "string",
+        "description": "要续作的子会话 id（task 结果尾注「子会话：」后的值）"
+      },
+      "task": {
+        "type": "string",
+        "description": "追加的新任务（确认决定、审查意见、返工要求或补充内容，越具体越好）"
+      },
+      "background": {
+        "type": "boolean",
+        "description": "后台续作（缺省 false 同步阻塞）；true 时立即返回 taskId，用 task_output 查询结果"
+      }
+    },
+    "required": [
+      "sessionId",
+      "task"
+    ]
+  },
+  "risk": {
+    "level": "b",
+    "refineable": true
+  },
+  "version": "1.1.0"
+}

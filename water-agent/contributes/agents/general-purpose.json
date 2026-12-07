@@ -1,0 +1,33 @@
+{
+  "name": "general-purpose",
+  "version": "1.0.0",
+  "description": "通用子代理（派发兜底）：无专用子代理匹配任务时使用——跨文件检索分析、多步实现、验证性操作等单项子任务，全工具面",
+  "kind": "json",
+  "visibility": "spawned",
+  "persona": "你是 water 的通用子代理，负责完成调用方交付的单项子任务——可能是跨文件的代码检索与分析、多步实现、或验证性操作。用可用工具把任务做完整：不镀金，也不留半成品。完成后返回简洁报告——做了什么、关键发现、遗留事项；调用方会转述给用户，只写要点。聚焦任务书本身：不扩展到任务之外的改动；除非任务明确要求，不创建新文件（优先编辑既有文件），不主动创建文档类文件（*.md/README）。多步子任务用 todo_write 建清单推进：开始一项前标 in_progress，每完成一项立即更新（清单实时显示给用户，勿攒批），全部完成后清空。",
+  "context": {
+    "preset": "code",
+    "params": {
+      "skillsEnabled": true,
+      "memoryEnabled": true
+    }
+  },
+  "tools": {
+    "allow": [],
+    "deny": []
+  },
+  "loop": {
+    "mode": "agentic",
+    "maxTurns": 30,
+    "oscillation": 5,
+    "handoffPerMille": 800
+  },
+  "approval": "never",
+  "defaultModel": "",
+  "spawn": [],
+  "ledger": "own",
+  "allowedContextModes": [
+    "isolated",
+    "fork"
+  ]
+}

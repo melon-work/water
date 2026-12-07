@@ -1,0 +1,1201 @@
+{
+  "id": "#water-agent",
+  "name": "Water Agent",
+  "version": "0.2.0",
+  "description": "Water agent thin loop: turn state machine, dual-loop, breaker, subagents, Item emission + private tools (task/memory/skill)",
+  "type": "plugin-stdio",
+  "start_order": 120,
+  "enabled": true,
+  "dependencies": [
+    "#water-llm",
+    "#water-guard",
+    "#water-context",
+    "#water-session",
+    "#water-tools",
+    "#core-workspace",
+    "#core-mq",
+    "#water-memory",
+    "#water-skills"
+  ],
+  "provides": {
+    "requests": [
+      {
+        "method": "agent/resolveOutcome",
+        "description": "用户人工对账未知工具结果后，按 sessionId+toolUseId 显式解除未决写调用重放闸；不自动重放，不承诺跨重启 exactly-once"
+      },
+      {
+        "method": "agent/onBackgroundJobCompleted",
+        "description": "有会话后台 bash 终态可靠投递：bashJobDone 落轨且 known/pending 登记后 ACK；按 jobId 幂等"
+      },
+      {
+        "method": "agent/turn/start",
+        "description": "启动会话 turn；立即受理并异步执行接力链。",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "sessionId": {
+              "type": "string"
+            },
+            "turnId": {
+              "type": "string"
+            },
+            "callId": {
+              "type": "string"
+            },
+            "rootPath": {
+              "type": "string"
+            },
+            "additionalRoots": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "agentTarget": {
+              "type": "string"
+            },
+            "posture": {
+              "type": "string",
+              "enum": [
+                "ask",
+                "agent",
+                "editAll",
+                "fullAccess"
+              ]
+            },
+            "model": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "sessionId",
+            "turnId"
+          ]
+        }
+      },
+      {
+        "method": "agent/turn/steer",
+        "description": "向正在执行的 turn 注入引导文本。",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "sessionId": {
+              "type": "string"
+            },
+            "text": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "sessionId",
+            "text"
+          ]
+        }
+      },
+      {
+        "method": "agent/turn/queue",
+        "description": "向会话 turn 队列追加消息。",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "sessionId": {
+              "type": "string"
+            },
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "text": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                }
+              },
+              "minItems": 1
+            }
+          },
+          "required": [
+            "sessionId",
+            "items"
+          ]
+        }
+      },
+      {
+        "method": "agent/turn/queueRemove",
+        "description": "按索引移除队列消息。",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "sessionId": {
+              "type": "string"
+            },
+            "index": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "sessionId",
+            "index"
+          ]
+        }
+      },
+      {
+        "method": "agent/turn/interrupt",
+        "description": "中断会话当前 turn。",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "sessionId": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "sessionId"
+          ]
+        }
+      },
+      {
+        "method": "agent/turn/status",
+        "description": "按 turnId 或 callId 查询 turn 状态。",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "sessionId": {
+              "type": "string"
+            },
+            "turnId": {
+              "type": "string"
+            },
+            "callId": {
+              "type": "string"
+            },
+            "rootPath": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "sessionId"
+          ]
+        }
+      },
+      {
+        "method": "agent/turn/configure",
+        "description": "即时更新会话权限姿态。",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "sessionId": {
+              "type": "string"
+            },
+            "posture": {
+              "type": "string",
+              "enum": [
+                "ask",
+                "agent",
+                "editAll",
+                "fullAccess"
+              ]
+            }
+          },
+          "required": [
+            "sessionId",
+            "posture"
+          ]
+        }
+      },
+      {
+        "method": "agent/list",
+        "description": "列出全局及指定项目可用的 agent 定义。",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "rootPath": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      {
+        "method": "agent/invoke",
+        "description": "不经 task 工具直接调用指定 agent。与 task 工具同一任务书口径（task + 可选 handoff）与派生上下文模式（contextMode，缺省 isolated；fork 仅当 agent 声明了该能力且给了真实 sessionId）；成功响应在 output 之外带 subSessionId/stopReason/contextMode。",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "agentId": {
+              "type": "string",
+              "minLength": 1
+            },
+            "task": {
+              "type": "string",
+              "minLength": 1
+            },
+            "sessionId": {
+              "type": "string",
+              "description": "真实父会话 id——任务书首行带父会话指针；缺省为无账本的瞬态父会话"
+            },
+            "rootPath": {
+              "type": "string"
+            },
+            "model": {
+              "type": "string"
+            },
+            "contextMode": {
+              "type": "string",
+              "enum": [ "isolated", "fork" ],
+              "description": "派生上下文模式（可选，缺省 isolated）。fork：子会话承接父会话已完成 turn 的历史快照——仅当目标 agent 的 allowedContextModes 含 fork"
+            },
+            "handoff": {
+              "type": "object",
+              "description": "结构化交接（可选，不替代 task）；字段与 task 工具的 handoff 一致",
+              "additionalProperties": false,
+              "properties": {
+                "decisions": {
+                  "type": "array",
+                  "items": { "type": "string" }
+                },
+                "files": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "path": { "type": "string" },
+                      "note": { "type": "string" }
+                    },
+                    "required": [ "path" ]
+                  }
+                },
+                "evidence": {
+                  "type": "array",
+                  "items": { "type": "string" }
+                },
+                "constraints": {
+                  "type": "array",
+                  "items": { "type": "string" }
+                },
+                "acceptance": {
+                  "type": "array",
+                  "items": { "type": "string" }
+                }
+              }
+            }
+          },
+          "required": [
+            "agentId",
+            "task"
+          ]
+        }
+      },
+      {
+        "method": "agents/execute",
+        "description": "子代理统一契约·首次派发（内部计划 §4.2）：agent/task/handoff/contextMode/rootPath/parentSessionId/parentTurnId/model/posture/background/taskRef → {agent,subSessionId,contextMode,sourceTurnId,status,stopReason,output,question}；Phase 1 始终运行到终态再返回（background 仅随行记录）",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "agent": { "type": "string" },
+            "task": { "type": "string" },
+            "parentSessionId": { "type": "string" },
+            "parentTurnId": { "type": "string" },
+            "rootPath": { "type": "string" },
+            "handoff": { "type": "object" },
+            "contextMode": { "type": "string", "enum": ["isolated", "fork"] },
+            "model": { "type": "string" },
+            "posture": { "type": "string" },
+            "background": { "type": "boolean" },
+            "taskRef": {
+              "type": "object",
+              "properties": {
+                "callId": { "type": "string" },
+                "taskId": { "type": "string" }
+              }
+            }
+          },
+          "required": [
+            "agent",
+            "task",
+            "parentSessionId",
+            "parentTurnId",
+            "rootPath"
+          ]
+        }
+      },
+      {
+        "method": "agents/send",
+        "description": "子代理统一契约·带上下文续跑（内部计划 §4.3）：subSessionId/parentSessionId/parentTurnId/task → 与 agents/execute 同形响应；校验矩阵 -32200 不存在 / -32201 归属不符 / -32202 仍在执行 / -32203 不可续作",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "subSessionId": { "type": "string" },
+            "parentSessionId": { "type": "string" },
+            "parentTurnId": { "type": "string" },
+            "task": { "type": "string" },
+            "model": { "type": "string" },
+            "posture": { "type": "string" },
+            "background": { "type": "boolean" },
+            "taskRef": {
+              "type": "object",
+              "properties": {
+                "callId": { "type": "string" },
+                "taskId": { "type": "string" }
+              }
+            }
+          },
+          "required": [
+            "subSessionId",
+            "parentSessionId",
+            "parentTurnId",
+            "task"
+          ]
+        }
+      },
+      {
+        "method": "agents/status",
+        "description": "子代理统一契约·后台任务对账（内部计划 §4.4）：parentSessionId + taskIds → tasks[]（归属过滤——只回该父会话派发的任务；两源对账，双 miss 判 lost）",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "parentSessionId": { "type": "string" },
+            "taskIds": {
+              "type": "array",
+              "items": { "type": "string" }
+            }
+          },
+          "required": [
+            "parentSessionId",
+            "taskIds"
+          ]
+        }
+      },
+      {
+        "method": "agents/cancel",
+        "description": "子代理统一契约·取消后台在途任务（内部计划 §4.5/D5，Phase 1 骨架但可用）：parentSessionId + taskId|subSessionId → {ok,status:cancelled|already_terminal|not_found}；归属不符 -32201",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "parentSessionId": { "type": "string" },
+            "taskId": { "type": "string" },
+            "subSessionId": { "type": "string" }
+          },
+          "required": [
+            "parentSessionId"
+          ]
+        }
+      },
+      {
+        "method": "agent/taskStatus",
+        "description": "批量对账后台子代理任务状态。",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "taskIds": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "sessionId": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      {
+        "method": "water/session/new",
+        "description": "兼容入口：转发创建 Water 会话。",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "rootPath": {
+              "type": "string"
+            },
+            "additionalRoots": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "agentTarget": {
+              "type": "string"
+            },
+            "posture": {
+              "type": "string",
+              "enum": [
+                "ask",
+                "agent",
+                "editAll",
+                "fullAccess"
+              ]
+            },
+            "model": {
+              "type": "string"
+            },
+            "title": {
+              "type": "string"
+            },
+            "approvalMode": {
+              "type": "string"
+            },
+            "isSubagent": {
+              "type": "boolean"
+            },
+            "parentId": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      {
+        "method": "water/turn/start",
+        "description": "兼容入口：转发提交会话消息并启动 turn。",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "sessionId": {
+              "type": "string"
+            },
+            "text": {
+              "type": "string",
+              "minLength": 1
+            },
+            "callId": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "sessionId",
+            "text"
+          ]
+        }
+      },
+      {
+        "method": "water/config/get",
+        "description": "读取 Water Agent 配置。",
+        "schema": {
+          "type": "object",
+          "properties": {}
+        }
+      },
+      {
+        "method": "water/config/set",
+        "description": "整体写入 Water Agent 配置对象。",
+        "schema": {
+          "type": "object"
+        }
+      },
+      {
+        "method": "task/executeTool",
+        "description": "执行 task、task_resume、task_output、subagent_request_input、todo_write 或 todo_read 工具回调。",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "args": {
+              "type": "object",
+              "description": "task 需 type/task，可含 background；task_resume 需 sessionId/task；task_output 需 taskId；subagent_request_input 需 summary/kind/title（choice 另需 options）；todo_write 可含 items；todo_read 无工具参数。",
+              "properties": {
+                "type": {
+                  "type": "string"
+                },
+                "task": {
+                  "type": "string"
+                },
+                "taskId": {
+                  "type": "string"
+                },
+                "background": {
+                  "type": "boolean"
+                },
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "content": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "status": {
+                        "type": "string",
+                        "enum": [
+                          "pending",
+                          "in_progress",
+                          "completed"
+                        ]
+                      },
+                      "priority": {
+                        "type": "string",
+                        "enum": [
+                          "high",
+                          "medium",
+                          "low"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "content"
+                    ]
+                  },
+                  "maxItems": 50
+                }
+              }
+            },
+            "rootPath": {
+              "type": "string"
+            },
+            "sessionId": {
+              "type": "string"
+            },
+            "turnId": {
+              "type": "string"
+            },
+            "callId": {
+              "type": "string"
+            },
+            "posture": {
+              "type": "string",
+              "enum": [
+                "ask",
+                "agent",
+                "editAll",
+                "fullAccess"
+              ]
+            },
+            "model": {
+              "type": "string"
+            },
+            "subagent": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "name",
+            "args"
+          ]
+        }
+      },
+      {
+        "method": "contextSection/render",
+        "description": "渲染 agent:identity 上下文段。",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "sectionId": {
+              "type": "string"
+            },
+            "sessionId": {
+              "type": "string"
+            },
+            "rootPath": {
+              "type": "string"
+            },
+            "agentTarget": {
+              "type": "string"
+            },
+            "fileOps": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "params": {
+              "type": "object"
+            }
+          }
+        }
+      },
+      {
+        "method": "agent/checkpoint/list",
+        "description": "列出会话工作区检查点。",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "rootPath": {
+              "type": "string"
+            },
+            "sessionId": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "rootPath"
+          ]
+        }
+      },
+      {
+        "method": "agent/checkpoint/diff",
+        "description": "读取检查点相对工作区的文件差异。",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "rootPath": {
+              "type": "string"
+            },
+            "checkpointId": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "rootPath",
+            "checkpointId"
+          ]
+        }
+      },
+      {
+        "method": "agent/checkpoint/restore",
+        "description": "恢复检查点并在恢复前创建安全点。",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "rootPath": {
+              "type": "string"
+            },
+            "sessionId": {
+              "type": "string"
+            },
+            "checkpointId": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "rootPath",
+            "sessionId",
+            "checkpointId"
+          ]
+        }
+      },
+      {
+        "method": "agent/checkpoint/fileContent",
+        "description": "读取检查点中的单文件内容。",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "rootPath": {
+              "type": "string"
+            },
+            "checkpointId": {
+              "type": "string",
+              "minLength": 1
+            },
+            "path": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "rootPath",
+            "checkpointId",
+            "path"
+          ]
+        }
+      }
+    ],
+    "notifications": [
+      {
+        "method": "initialized",
+        "direction": "inbound",
+        "description": "生命周期：插件初始化完成，可开始读取配置和恢复状态。",
+        "schema": {
+          "type": "object",
+          "properties": {}
+        }
+      },
+      {
+        "method": "llm/onDelta",
+        "direction": "inbound",
+        "description": "LLM 流式增量事件。",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "streamId": {
+              "type": "string"
+            },
+            "seq": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "event": {
+              "type": "object"
+            }
+          },
+          "required": [
+            "streamId",
+            "seq",
+            "event"
+          ]
+        }
+      },
+      {
+        "method": "llm/onFinal",
+        "direction": "inbound",
+        "description": "LLM 流正常结束，携带最终消息、停止原因和 token 用量。",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "streamId": {
+              "type": "string"
+            },
+            "seq": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "message": {
+              "type": "object"
+            },
+            "stopReason": {
+              "type": "string"
+            },
+            "usage": {
+              "type": "object",
+              "properties": {
+                "inputTokens": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "outputTokens": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "cacheReadTokens": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "cacheCreationTokens": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              }
+            }
+          },
+          "required": [
+            "streamId",
+            "seq",
+            "message",
+            "stopReason",
+            "usage"
+          ]
+        }
+      },
+      {
+        "method": "llm/onError",
+        "direction": "inbound",
+        "description": "LLM 流异常结束。",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "streamId": {
+              "type": "string"
+            },
+            "code": {
+              "type": "integer"
+            },
+            "message": {
+              "type": "string"
+            },
+            "retryable": {
+              "type": "boolean"
+            },
+            "retryAfterMs": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "minimum": 0
+            }
+          },
+          "required": [
+            "streamId",
+            "code",
+            "message",
+            "retryable",
+            "retryAfterMs"
+          ]
+        }
+      },
+      {
+        "method": "tools/onToolDelta",
+        "direction": "inbound",
+        "description": "工具执行的增量输出。",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "callId": {
+              "type": "string",
+              "minLength": 1
+            },
+            "seq": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "kind": {
+              "type": "string"
+            },
+            "text": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "callId",
+            "seq",
+            "kind",
+            "text"
+          ]
+        }
+      },
+      {
+        "method": "tools/onToolCompleted",
+        "direction": "inbound",
+        "description": "工具执行终态及完整结果。",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "callId": {
+              "type": "string",
+              "minLength": 1
+            },
+            "tool": {
+              "type": "string"
+            },
+            "rootPath": {
+              "type": "string"
+            },
+            "status": {
+              "type": "string"
+            },
+            "result": {
+              "type": "object"
+            },
+            "durationMs": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "sessionId": {
+              "type": "string"
+            },
+            "approval": {}
+          },
+          "required": [
+            "callId",
+            "tool",
+            "rootPath",
+            "status",
+            "result",
+            "durationMs"
+          ]
+        }
+      },
+      {
+        "method": "context/onBuildCompleted",
+        "direction": "inbound",
+        "description": "上下文装配完成；成功时含完整投影，失败时含 error。",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "buildId": {
+              "type": "string",
+              "minLength": 1
+            },
+            "sessionId": {
+              "type": "string",
+              "minLength": 1
+            },
+            "system": {
+              "type": "string"
+            },
+            "messages": {
+              "type": "array",
+              "items": {
+                "type": "object"
+              }
+            },
+            "stats": {
+              "type": "object"
+            },
+            "strategyName": {
+              "type": "string"
+            },
+            "strategyVersion": {
+              "type": "string"
+            },
+            "durationMs": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "error": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "buildId",
+            "sessionId"
+          ]
+        }
+      },
+      {
+        "method": "plugin/stateChanged",
+        "direction": "inbound",
+        "description": "插件运行状态变化。",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "state": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "id",
+            "state"
+          ]
+        }
+      },
+      {
+        "method": "contributionsChanged",
+        "direction": "inbound",
+        "description": "贡献条目启用状态变化，接收方应刷新相关贡献目录。",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "contributor": {
+              "type": "string"
+            },
+            "extensionPoint": {
+              "type": "string"
+            },
+            "id": {
+              "type": "string"
+            },
+            "enabled": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "contributor",
+            "extensionPoint",
+            "id",
+            "enabled"
+          ]
+        }
+      },
+      {
+        "method": "water/onSessionEvent",
+        "direction": "outbound",
+        "description": "会话实时业务事件；kind 决定扩展载荷，经 session/publish 按会话分发。",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "sessionId": {
+              "type": "string",
+              "minLength": 1
+            },
+            "kind": {
+              "type": "string",
+              "minLength": 1
+            },
+            "taskId": {
+              "type": "string"
+            },
+            "subagentKind": {
+              "type": "string"
+            },
+            "subSessionId": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "outcome": {
+              "type": "string"
+            },
+            "stopReason": {
+              "type": "string"
+            },
+            "count": {
+              "type": "integer"
+            },
+            "todos": {
+              "type": "array",
+              "items": {
+                "type": "object"
+              }
+            }
+          },
+          "required": [
+            "sessionId",
+            "kind"
+          ]
+        }
+      }
+    ]
+  },
+  "requires": [
+    {
+      "target": "#water-context",
+      "methods": [
+        "context/build"
+      ],
+      "description": "上下文组装/压缩（SP3 拆分；句柄式 onBuildCompleted 回投）。agent:identity 段改为 contributes/sections 声明（未公开的设计文档）"
+    },
+    {
+      "target": "#water-session",
+      "methods": [
+        "session/append",
+        "session/turn/end",
+        "session/relay",
+        "session/new",
+        "session/fork",
+        "session/get",
+        "session/getEntries",
+        "session/submit",
+        "session/timeline/start",
+        "session/timeline/delta",
+        "session/timeline/complete",
+        "session/publish",
+        "session/saveProjection"
+      ],
+      "description": "账本受控写入与 turn 生命周期关账（SP1 拆分；session/submit 为 flow 兼容 shim 用）；session/new、session/fork：子代理派生（isolated 建空会话 / fork 承接父会话已完成 turn 的快照——内部计划 M2）；session/get：子代理派生前读父会话真实 meta（附加目录）；B+ T2：前端时间线生产统一经 session 权威时间线三方法；未公开的设计文档 §7：subagent/task/queueEvicted/todos 等 water/onSessionEvent live 事件经 session/publish（Notification，QoS-0）按会话路由"
+    },
+    {
+      "target": "#water-tools",
+      "methods": [
+        "tools/list",
+        "tools/call",
+        "tools/callStatus",
+        "tools/cancel"
+      ],
+      "description": "builtin 工具执行（guard 委托/checkpoint/写锁在 tools 执行链内）"
+    },
+    {
+      "target": "#water-llm",
+      "methods": [
+        "llm/chat"
+      ],
+      "description": "LLM 对话（主循环/压缩/子代理）"
+    },
+    {
+      "target": "#water-guard",
+      "methods": [
+        "guard/evaluate",
+        "guard/resolve",
+        "guard/listPending"
+      ],
+      "description": "私有工具（task/memory/skill）权限评估；启动对账收敛本插件等待的审批孤儿"
+    },
+    {
+      "target": "#core-workspace",
+      "methods": [
+        "workspace/getClientWorkspace"
+      ],
+      "description": "rootPath 反查（water/session/new 兼容 shim 的 routingId 注入）；未公开的设计文档 §7 起会话 live 事件投递已收口经 #water-session session/publish，本插件不再经 workspace 定向通知直发"
+    },
+    {
+      "target": "#core-mq",
+      "methods": [
+        "mq/publish"
+      ],
+      "description": "turn 终态事件发布（14D agent 事件通道 shape=water-v1；enforcement=deny 生效中，缺声明会被 -32003 静默挡）"
+    },
+    {
+      "target": "#water-memory",
+      "methods": [
+        "memory/recall"
+      ],
+      "description": "记忆召回段内容供给（SP4 拆分；agent 直呼）"
+    },
+    {
+      "target": "#water-skills",
+      "methods": [
+        "skills/catalog"
+      ],
+      "description": "技能目录段渲染（SP4 拆分；agent 直呼）"
+    },
+    {
+      "target": "#core-info",
+      "methods": [
+        "info/contributions"
+      ],
+      "description": "agent 定义贡献目录聚合供给（未公开的设计文档 M1：contributes/agents 装载与重聚）"
+    },
+    {
+      "target": "~^#",
+      "methods": [
+        "agents/execute",
+        "agents/send",
+        "agents/status",
+        "agents/cancel"
+      ],
+      "description": "子代理统一契约（内部计划 §7）：调度层/执行端对任意贡献者实体可用 agents/*（D1 一步改名，agents/executeAgent 零消费者退役）——模式伪 target 匹配任意插件实体，声明式回调自由，router 无特判（拍板 #7）"
+    }
+  ],
+  "contributionPoints": [
+    "agents"
+  ],
+  "contributionDir": "./contributes",
+  "ui": {
+    "views": [
+      {
+        "id": "agent-panel",
+        "title": "Water Agent",
+        "icon": "🤖",
+        "component": "water/WaterAgentView.vue",
+        "singleton": true,
+        "closable": true,
+        "defaultTarget": "left",
+        "showHeader": true,
+        "headerActions": [
+          {
+            "id": "refresh",
+            "icon": "↻",
+            "tooltip": "刷新"
+          },
+          {
+            "id": "open-settings",
+            "icon": "⚙",
+            "tooltip": "运行参数"
+          }
+        ]
+      },
+      {
+        "id": "agent-detail",
+        "title": "Agent 详情",
+        "component": "water/WaterAgentDetailView.vue",
+        "singleton": false,
+        "closable": true,
+        "defaultTarget": "main",
+        "showHeader": true
+      },
+      {
+        "id": "agent-settings",
+        "title": "Agent 运行参数",
+        "component": "water/WaterAgentSettingsView.vue",
+        "singleton": true,
+        "closable": true,
+        "defaultTarget": "main",
+        "showHeader": true
+      }
+    ],
+    "leftIconBar": {
+      "top": [
+        {
+          "icon": "🤖",
+          "title": "Water Agent",
+          "action": "view:#water-agent/agent-panel",
+          "order": 45
+        }
+      ]
+    }
+  },
+  "config": {
+    "executable": "./target/debug/water-agent",
+    "args": [],
+    "env": {}
+  }
+}

@@ -1,0 +1,185 @@
+{
+  "id": "#water-usecomputer",
+  "name": "Water Use Computer",
+  "version": "0.1.0",
+  "description": "AI computer use：多显示器截图（DXGI 主路 + GDI 兜底，坐标参照叠加）+ 鼠标键盘注入（enigo）+ 截图缓存与 active-session 闩（computer_* 工具面，设计 §3 P1）",
+  "type": "plugin-stdio",
+  "start_order": 112,
+  "enabled": true,
+  "provides": {
+    "requests": [
+      {
+        "method": "tools/executeTool",
+        "description": "执行 computer_* 工具回调。",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string",
+              "description": "computer_* 工具名。"
+            },
+            "args": {
+              "type": "object"
+            },
+            "rootPath": {
+              "type": "string"
+            },
+            "sessionId": {
+              "type": "string"
+            },
+            "turnId": {
+              "type": "string"
+            },
+            "callId": {
+              "type": "string"
+            },
+            "posture": {
+              "type": "string",
+              "enum": [
+                "ask",
+                "agent",
+                "editAll",
+                "fullAccess"
+              ]
+            },
+            "model": {
+              "type": "string"
+            },
+            "subagent": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "name"
+          ]
+        }
+      },
+      {
+        "method": "initialize",
+        "description": "生命周期：返回插件能力自述。",
+        "schema": {
+          "type": "object",
+          "properties": {}
+        }
+      },
+      {
+        "method": "health/ping",
+        "description": "生命周期：健康检查。",
+        "schema": {
+          "type": "object",
+          "properties": {}
+        }
+      },
+      {
+        "method": "shutdown",
+        "description": "生命周期：优雅退出。",
+        "schema": {
+          "type": "object",
+          "properties": {}
+        }
+      },
+      {
+        "method": "computer/displays",
+        "description": "枚举可用电脑。",
+        "schema": {
+          "type": "object",
+          "properties": {}
+        }
+      },
+      {
+        "method": "computer/liveFrame",
+        "description": "读取电脑实时内存帧预览。",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "display": {
+              "type": "integer"
+            },
+            "maxWidth": {
+              "type": "integer",
+              "minimum": 320,
+              "maximum": 1920
+            },
+            "overlay": {
+              "type": "boolean"
+            }
+          }
+        }
+      },
+      {
+        "method": "computer/lastShot",
+        "description": "读取会话最近一次截图引用；缺省 sessionId 会查询 nosession。",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "sessionId": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      {
+        "method": "computer/readShot",
+        "description": "从截图缓存白名单读取指定截图。",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "path": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "path"
+          ]
+        }
+      }
+    ],
+    "notifications": [
+      {
+        "method": "initialized",
+        "direction": "inbound",
+        "description": "生命周期：插件初始化完成，可开始读取配置和恢复状态。",
+        "schema": {
+          "type": "object",
+          "properties": {}
+        }
+      }
+    ]
+  },
+  "requires": [],
+  "contributionPoints": [
+    "tools",
+    "agents"
+  ],
+  "contributionDir": "./contributes",
+  "config": {
+    "executable": "./target/debug/water-usecomputer",
+    "args": [],
+    "env": {}
+  },
+  "ui": {
+    "views": [
+      {
+        "id": "usecomputer-live",
+        "title": "Water Use Computer",
+        "icon": "🖥️",
+        "component": "water/WaterUsecomputerView.vue",
+        "singleton": true,
+        "closable": true,
+        "defaultTarget": "right",
+        "showHeader": true
+      }
+    ],
+    "rightIconBar": {
+      "top": [
+        {
+          "icon": "🖥️",
+          "title": "屏幕实时预览",
+          "action": "view:#water-usecomputer/usecomputer-live",
+          "order": 41
+        }
+      ]
+    }
+  }
+}
